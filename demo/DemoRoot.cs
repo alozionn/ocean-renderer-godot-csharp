@@ -156,18 +156,20 @@ public partial class DemoRoot : Node
         list.Add(Parameter.Float("env.sunElevation", "Sun elevation", "", 2, () => Sky.SunElevation, v => Sky.SetSunElevation(v), 0, 90, 0.1));
         list.Add(Parameter.Float("env.skyEnergy", "Sky energy", "", 3, () => Sky.SkyEnergy, v => Sky.SetSkyEnergy(v), 0, 4, 0.01));
         list.Add(Parameter.Float("env.sunEnergy", "Sun energy", "", 4, () => Sky.SunEnergy, v => Sky.SetSunEnergy(v), 0, 8, 0.01));
-        list.Add(Parameter.Bool("env.glow", "Glow", "", 5, () => environment.GlowEnabled, v => environment.GlowEnabled = v));
+        list.Add(Parameter.Color("env.sunColor", "Sun colour", "", 5, () => new System.Numerics.Vector3(Sky.SunColor.R, Sky.SunColor.G, Sky.SunColor.B),
+            v => Sky.SetSunColor(new Color(v.X, v.Y, v.Z))));
+        list.Add(Parameter.Bool("env.glow", "Glow", "", 6, () => environment.GlowEnabled, v => environment.GlowEnabled = v));
         if (GetNodeOrNull<IslandTerrain>(IslandPath ?? new NodePath()) is { } island)
         {
-            list.Add(Parameter.Int("env.islandSeed", "Island seed", "", 6, () => island.Seed, v => island.Generate(v), 0, 99999, ApplyMode.OnRelease));
-            list.Add(Parameter.Action("env.islandReroll", "New island", "", 7, () =>
+            list.Add(Parameter.Int("env.islandSeed", "Island seed", "", 7, () => island.Seed, v => island.Generate(v), 0, 99999, ApplyMode.OnRelease));
+            list.Add(Parameter.Action("env.islandReroll", "New island", "", 8, () =>
             {
                 island.Reroll();
                 Changed();
             }));
         }
         if (GetNodeOrNull<Boat.Boat>(BoatPath ?? new NodePath()) is { } boat)
-            list.Add(Parameter.Bool("env.boatFloats", "Boat floats", "", 8, () => boat.Floating, v => boat.Floating = v));
+            list.Add(Parameter.Bool("env.boatFloats", "Boat floats", "", 9, () => boat.Floating, v => boat.Floating = v));
         return new ParameterSet("Environment", list);
     }
 }
