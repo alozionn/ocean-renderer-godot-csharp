@@ -16,6 +16,7 @@ internal static class SurfaceUniforms
     public const string FoamDetail = "foam_detail";
     public const string FoamDetailSoft = "foam_detail_soft";
     public const string StreakAngle = "foam_streak_angle";
+    public const string Caustics = "caustic_texture";
     public const string SeaFloor = "sea_floor";
     public const string SeaFloorRect = "sea_floor_rect";
     public const string BodyPages = "body_pages";

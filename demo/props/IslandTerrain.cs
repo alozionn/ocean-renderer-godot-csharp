@@ -26,30 +26,7 @@ public partial class IslandTerrain : MeshInstance3D
     /// <summary>World xz of sample (0, 0). The node is only translated, never rotated or scaled.</summary>
     public Vector2 SampleOrigin => new Vector2(GlobalPosition.X, GlobalPosition.Z) - Vector2.One * (Cells * CellSize * 0.5f);
 
-    public override void _Ready()
-    {
-        (MaterialOverride as ShaderMaterial)?.SetShaderParameter("caustic_texture", CausticTexture());
-        Generate(Seed);
-    }
-
-    /// <summary>Mushrook's caustic pattern: ridged cellular noise. Seamless here, so the shader can simply repeat it.</summary>
-    static ImageTexture CausticTexture()
-    {
-        var noise = new FastNoiseLite
-        {
-            Seed = 1,
-            NoiseType = FastNoiseLite.NoiseTypeEnum.Cellular,
-            Frequency = 0.015f,
-            FractalType = FastNoiseLite.FractalTypeEnum.Ridged,
-            FractalOctaves = 3,
-            FractalLacunarity = 1f,
-            FractalGain = 5f,
-        };
-        var image = noise.GetSeamlessImage(512, 512, false, false, 0.1f, false);
-        image.Convert(Image.Format.L8);
-        image.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(image);
-    }
+    public override void _Ready() => Generate(Seed);
 
     public void Reroll() => Generate((int)(GD.Randi() % 100000));
 

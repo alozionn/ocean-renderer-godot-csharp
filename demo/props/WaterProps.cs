@@ -1,22 +1,21 @@
 using System.Collections.Generic;
 using Godot;
 using Ocean.Core.Bodies;
+using Floater = Ocean.Floater;
 using OceanNode = Ocean.Ocean;
 
 namespace OceanDemo.Props;
 
 /// <summary>
-/// Props standing in the water off the island's south coast: a sea stack and a floating pontoon held by four piles.
+/// Props in the water off the island's south coast: a sea stack, a floating pontoon held by four piles, a crate and a log.
 /// Each is a plain mesh plus a <see cref="WaterBody"/> describing its footprint; DemoRoot hands the bodies to the ocean,
 /// which gives them the islands' shore treatment (foam where crests hit them, breaking on the rock's foot, lee).
 /// </summary>
 public partial class WaterProps : Node3D
 {
     public List<WaterBody> Bodies { get; } = new();
-    /// <summary>The water the pontoon rides on; null: it stays at sea level.</summary>
+    /// <summary>The water the floating props ride on; null: the first ocean in the tree.</summary>
     public OceanNode Water { get; set; }
-
-    MeshInstance3D _pontoon;
 
     public override void _Ready()
     {
@@ -41,7 +40,8 @@ public partial class WaterProps : Node3D
         float heading = Mathf.DegToRad(35f);
         var along = new Vector2(Mathf.Cos(heading), -Mathf.Sin(heading));
         var across = new Vector2(-along.Y, along.X);
-        _pontoon = Add(new BoxMesh { Size = new Vector3(12f, 0.9f, 2.4f) }, deck, new Vector3(pontoon.X, -0.05f, pontoon.Y), heading);
+        // It slides on its piles: heave only, from one point at its centre.
+        Float(new BoxMesh { Size = new Vector3(12f, 0.9f, 2.4f) }, deck, pontoon, heading, -0.05f, new[] { Vector2.Zero });
         var float_ = WaterBody.Box(new(pontoon.X, pontoon.Y), heading, 12f, 2.4f, top: 0.4f, rounding: 0.2f);
         float_.Draft = 0.5f;
         Bodies.Add(float_);
@@ -51,16 +51,21 @@ public partial class WaterProps : Node3D
             Add(new CylinderMesh { TopRadius = 0.15f, BottomRadius = 0.15f, Height = 9f }, wood, new Vector3(p.X, -2.5f, p.Y), 0f);
             Bodies.Add(WaterBody.Circle(new(p.X, p.Y), 0.15f, top: 2f));
         }
+
+        // Loose things beside it, floating on points from their own footprint: a crate (one point) and a log (two).
+        Float(new BoxMesh { Size = new Vector3(1.2f, 1.2f, 1.2f) }, wood, pontoon + across * 6f, 0.3f, 0.2f);
+        Float(new CylinderMesh { TopRadius = 0.35f, BottomRadius = 0.35f, Height = 7f }, wood, pontoon + across * 9f + along * 4f, 1.2f, 0f,
+            tilt: new Vector3(Mathf.Pi * 0.5f, 0f, 0f));
     }
 
-    /// <summary>The pontoon rides the water between its piles (heave only).</summary>
-    public override void _Process(double delta)
+    /// <summary>A mesh (turned by <paramref name="tilt"/>) on a <see cref="Floater"/> at xz; no points: its footprint's.</summary>
+    void Float(PrimitiveMesh mesh, Material material, Vector2 xz, float yaw, float draft, Vector2[] points = null, Vector3 tilt = default)
     {
-        if (Water == null || _pontoon == null) return;
-        var p = _pontoon.GlobalPosition;
-        float target = Water.SampleWater(p).Height - 0.05f;
-        p.Y = Mathf.Lerp(p.Y, target, 1f - Mathf.Exp(-4f * (float)delta));
-        _pontoon.GlobalPosition = p;
+        mesh.Material = material;
+        var floater = new Floater { Position = new Vector3(xz.X, 0f, xz.Y), Rotation = new Vector3(0f, yaw, 0f), Draft = draft, Water = Water };
+        if (points != null) floater.Points = points;
+        floater.AddChild(new MeshInstance3D { Mesh = mesh, Rotation = tilt });
+        AddChild(floater);
     }
 
     MeshInstance3D Add(PrimitiveMesh mesh, Material material, Vector3 position, float yaw)

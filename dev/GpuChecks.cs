@@ -203,20 +203,11 @@ internal static class GpuChecks
         return (ok, report.ToString());
     }
 
-    /// <summary>Heave (m), pitch and roll (degrees, as Boat.cs) of the least-squares plane through water heights under the boat's hull points.</summary>
+    /// <summary>Heave (m), pitch and roll (degrees) of the least-squares plane through water heights under the boat's hull points, as the boat fits it.</summary>
     public static Vec3 HullPose(ReadOnlySpan<float> heights)
     {
-        var hull = Boat.HullPoints;
-        float a = 0, hx = 0, hz = 0, xx = 0, zz = 0;
-        for (int j = 0; j < hull.Length; j++)
-        {
-            a += heights[j];
-            hx += heights[j] * hull[j].X;
-            hz += heights[j] * hull[j].Y;
-            xx += hull[j].X * hull[j].X;
-            zz += hull[j].Y * hull[j].Y;
-        }
-        return new(a / hull.Length, Mathf.RadToDeg(MathF.Atan(-hz / zz)), Mathf.RadToDeg(MathF.Atan(hx / xx)));
+        var pose = Ocean.Core.Floating.PlaneFit.Fit(Boat.HullPoints, heights, stackalloc float[heights.Length]);
+        return new(pose.Heave, Mathf.RadToDeg(pose.Pitch), Mathf.RadToDeg(pose.Roll));
     }
 
     static (bool, string) MipConstant(OceanPipelines p)

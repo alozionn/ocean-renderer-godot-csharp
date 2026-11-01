@@ -18,6 +18,9 @@ namespace Ocean;
 /// </summary>
 public partial class Ocean : Node3D
 {
+    /// <summary>The group every ocean joins, so floaters and other helpers find one without wiring.</summary>
+    public const string Group = "ocean";
+
     [Export(PropertyHint.File, "*.json")] public string ConfigPath { get; set; } = "";
 
     /// <summary>The live config. Change it through <see cref="Apply"/> or <see cref="Parameters"/>.</summary>
@@ -109,12 +112,14 @@ public partial class Ocean : Node3D
 
     public override void _Ready()
     {
-        _root = ((Resource)GetScript()).ResourcePath.GetBaseDir() + "/";
+        AddToGroup(Group);
+        _root =((Resource)GetScript()).ResourcePath.GetBaseDir() + "/";
         _surface = GetNode<MeshInstance3D>("Surface");
         _surface.Mesh = OceanMesh.Create();
         _material = (ShaderMaterial)_surface.MaterialOverride;
         _material.SetShaderParameter(SurfaceUniforms.MeshSpacing, OceanMesh.SnapStep);
         _material.SetShaderParameter(SurfaceUniforms.MeshGrowth, RingLayout.Growth());
+        _material.SetShaderParameter(SurfaceUniforms.Caustics, CausticTexture.Get());
         _spray = GetNodeOrNull<GpuParticles3D>("Spray");
         _sprayMaterial = _spray?.ProcessMaterial as ShaderMaterial;
         _rd = RenderingServer.GetRenderingDevice();

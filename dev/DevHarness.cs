@@ -46,12 +46,12 @@ public partial class DevHarness : Node
         if (_args.TryGetValue("set", out var sets))
             foreach (var s in sets.Split(';')) SetParameter(s);
         _boat = Find<Boat>(GetTree().Root);
-        if (_args.ContainsKey("no-float")) _boat.Water = null; // bench A/B: the boat without the water sampler
         if (_args.TryGetValue("boat", out var boat))
         {
             var b = ParsePose(boat);
-            _boat.Place(new Vector3(b[0], _ocean.GlobalPosition.Y, b[1]), b.Length > 2 ? b[2] : 0f);
+            _boat.Place(new Vector3(b[0], _ocean.GlobalPosition.Y, b[1]), Mathf.DegToRad(b.Length > 2 ? b[2] : 0f));
         }
+        if (_args.ContainsKey("no-float")) _boat.SetPoints(default); // bench A/B: the boat without the water sampler
         if (_args.ContainsKey("panels")) ShowPanels(GetTree().Root);
         if (_args.ContainsKey("hide-panels")) HidePanels(GetTree().Root);
         if (_args.ContainsKey("no-bodies")) _ocean.ClearBodies(); // props stay, without their shore effects (A/B)
@@ -196,7 +196,7 @@ public partial class DevHarness : Node
     {
         var hull = Boat.HullPoints;
         var points = new Vector3[hull.Length];
-        var basis = new Basis(Vector3.Up, _boat.GlobalRotation.Y);
+        var basis = new Basis(Vector3.Up, _boat.Heading);
         for (int i = 0; i < hull.Length; i++) points[i] = _boat.GlobalPosition + basis * new Vector3(hull[i].X, 0f, hull[i].Y);
         var water = new Ocean.WaterSample[hull.Length];
         _ocean.SampleWater(points, water);

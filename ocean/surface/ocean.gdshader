@@ -24,6 +24,7 @@ uniform vec4 foam_far_rect = vec4(-1024.0, -1024.0, 2048.0, 0.00048828);
 uniform sampler2D foam_detail : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D foam_detail_soft : filter_linear_mipmap, repeat_enable; // the same texture, for the blurred tail
 uniform float foam_streak_angle = 0.349;
+uniform sampler2D caustic_texture : filter_linear_mipmap, repeat_enable;
 
 group_uniforms geometry;
 uniform float fade_swell : hint_range(100.0, 8000.0, 10.0) = 3000.0;
@@ -136,6 +137,18 @@ uniform float lagoon_strength : hint_range(0.0, 1.0, 0.01) = 0.6;
 uniform vec3 sediment_color : source_color = vec3(0.52, 0.47, 0.36);
 uniform float sediment_strength : hint_range(0.0, 1.0, 0.01) = 0.12;
 uniform float sediment_depth : hint_range(0.1, 20.0, 0.1) = 3.0;
+
+// Light focused by the waves onto whatever is under this water (sea bed, rocks, hulls), projected straight down. Drawn
+// by the water itself, so it is only where the water actually is: dry sand in a trough gets none.
+group_uniforms caustics;
+uniform float caustic_scale : hint_range(0.005, 0.5, 0.005) = 0.05; // texture repeats per metre
+// Brightens what is seen through the water (already dimmed by it), so about twice the terrain's old additive 3.
+uniform float caustic_intensity : hint_range(0.0, 16.0, 0.05) = 6.0;
+// Power on each of the two layers: the texture is mid-grey, light should focus into thin lines.
+uniform float caustic_sharpness : hint_range(0.5, 6.0, 0.05) = 2.0;
+uniform float caustic_fade_in : hint_range(0.01, 3.0, 0.01) = 0.3; // metres of water over which they reach full strength
+uniform float caustic_fade_depth : hint_range(0.5, 40.0, 0.5) = 12.0; // metres over which they fade out with depth
+uniform float caustic_speed : hint_range(0.0, 4.0, 0.05) = 1.0;
 group_uniforms;
 
 #include "include/foam_composite.gdshaderinc"
@@ -221,6 +234,25 @@ void fragment() {
 	behind = mix(straight, behind, keep);
 	float thickness = distance(behind, VERTEX);
 
+	// Caustics on what is seen through the water, at its world xz: two scrolling, rotated layers multiplied, so light
+	// focuses only where bright cells cross. Faded by how deep that point is under this pixel's water, not under sea level.
+	vec3 floor_world = (INV_VIEW_MATRIX * vec4(behind, 1.0)).xyz;
+	float under = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - floor_world.y;
+	float caustic = 0.0;
+	float caustic_mask = smoothstep(0.0, caustic_fade_in, under) * exp(-max(under, 0.0) / caustic_fade_depth) * step(1e-6, raw_depth);
+	// Mip footprint from the unbent floor position: the refracted one jumps between neighbouring pixels, which picked
+	// blurry mips and washed the lines out.
+	vec2 straight_xz = (INV_VIEW_MATRIX * vec4(straight, 1.0)).xz * caustic_scale;
+	vec2 dx = dFdx(straight_xz), dy = dFdy(straight_xz);
+	if (caustic_mask > 0.001) {
+		float t = TIME * caustic_speed;
+		mat2 turn = mat2(vec2(cos(0.4), sin(0.4)), vec2(-sin(0.4), cos(0.4))) * 1.2;
+		vec2 uv1 = floor_world.xz * caustic_scale + t * vec2(0.02, 0.01);
+		vec2 uv2 = turn * floor_world.xz * caustic_scale + t * vec2(-0.01, 0.03);
+		float layers = textureGrad(caustic_texture, uv1, dx, dy).r * textureGrad(caustic_texture, uv2, turn * dx, turn * dy).r;
+		caustic = pow(layers, caustic_sharpness) * caustic_intensity * caustic_mask;
+	}
+
 	// Edge foam where the water meets anything solid, from the depth buffer: exact against what is drawn, nothing to
 	// register, and it moves with the waterline as the waves rise and fall. Breaking in the shallows comes from the foam
 	// field, which also calms its open-sea foam there.
@@ -256,7 +288,7 @@ void fragment() {
 	float r2 = roughness * roughness;
 	float alpha = sqrt(r2 * r2 + variance);
 	float fresnel = fresnel_rough(clamp(dot(NORMAL, VIEW), 0.0, 1.0), alpha);
-	vec3 refracted = textureLod(screen_tex, refracted_uv, 0.0).rgb;
+	vec3 refracted = textureLod(screen_tex, refracted_uv, 0.0).rgb * (1.0 + caustic);
 	// Foam takes light: a little darker in the troughs, lit in light() with wrapped diffuse.
 	vec3 foam_albedo = foam_color * mix(0.85, 1.0, clamp(v_height / 1.5 + 0.5, 0.0, 1.0));
 	ALBEDO = mix(scatter * (1.0 - transmittance) * (1.0 - fresnel), foam_albedo, foam.coverage);

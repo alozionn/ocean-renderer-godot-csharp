@@ -24,7 +24,7 @@ The repository has three layers:
 | Folder | What it is |
 |---|---|
 | `ocean/` | **The renderer.** One `Ocean` node, its shaders, sea spray, the sea-floor (shore) input, the config and parameter models. No UI, lights, sky, camera or command line. Copy this folder and you are done. |
-| `demo/` | The showcase scene: sky presets, sun, fog, a seeded island terrain (ported from Mushrook, with caustics) that feeds the ocean its sea floor, a boat that rides the swell with a chase camera, a fly camera, the parameter panels, JSON presets. |
+| `demo/` | The showcase scene: sky presets, sun, fog, a seeded island terrain (ported from Mushrook) that feeds the ocean its sea floor, a boat that rides the swell with a chase camera, a fly camera, the parameter panels, JSON presets. |
 | `dev/` | Tooling for development (captures, bursts, benchmark, GPU self-test). Not needed to run anything; see `dev/README.md`. |
 | `tests/` | TUnit tests for the pure maths in `ocean/core/`. |
 
@@ -92,9 +92,10 @@ It is uploaded as one small texture and changes how the water behaves over it, a
 | **Breaking** | water shallower than `breaking_ratio` (0.9) × the local wave height injects foam into the foam field (`breaking_strength` 0.6): sandbars, reefs, submerged bodies, a rock's sloping foot. The field fades and spreads it, and its fresh foam throws spray. |
 | **Wash** | foam in the thin film at the moving edge on beaches: water less than `wash_depth` (1.6 m) deep counting the waves, half strength in troughs, full while the water runs up (`wash_strength` 1.0). Injected into the foam field, so it joins the breaking foam to the waterline and follows it up the sand and back. |
 | **Colour** | a turquoise lagoon tint over shallow terrain (`lagoon_color`, `lagoon_depth` 6 m) and stirred-up sand where the open sea is shallower than `sediment_depth` (3 m, `sediment_color`). Both use the terrain's depth only (no sand ring round bodies) and have no cut at the coastline, which followed the terrain cells as stairs. |
+| **Caustics** | drawn by the water onto whatever is seen through it (sea bed, rocks, hulls; sea floor or not): the depth buffer gives the point behind each water pixel, two scrolling layers of a ridged cellular pattern are looked up at its world xz (straight down, `caustic_scale` 0.05 repeats per metre) and brighten the refracted colour (`caustic_intensity` 6, `caustic_sharpness` 2), faded in over the first `caustic_fade_in` (0.3 m) of water above that point and out over `caustic_fade_depth` (12 m). Since the water draws them, they are only where it is: sand a trough leaves dry gets none. Costs two texture reads per water pixel; the terrain no longer draws its own. |
 
-Outside the sea floor's rectangle, and with no sea floor at all, all of this is off and the ocean looks exactly as it
-did. The demo's island pushes its heightmap on every (re)generation (`DemoRoot`). The swell direction (for the lee
+Outside the sea floor's rectangle, and with no sea floor at all, all of this but the caustics is off and the ocean looks
+exactly as it did. The demo's island pushes its heightmap on every (re)generation (`DemoRoot`). The swell direction (for the lee
 of bodies) is the way cascade 0's waves travel: against its `windDirection` vector, since the spectrum puts its
 energy at wave vectors along the wind and each component is `cos(k·p + ωt)`.
 
@@ -169,8 +170,25 @@ linear in the count: 300 points take 0.21 ms at the defaults and 0.05 ms at 48 s
 Debug build is about 10× slower). Distance fade (`fade_swell`, beyond 750 m from the camera) is not applied. If you
 need the drawn surface to the centimetre, the same API can sit on an asynchronous GPU readback instead.
 
-The demo boat (`demo/boat/Boat.cs`) floats on it kinematically: it samples six hull points, fits heave, pitch and roll
-to them and follows that pose critically damped, fed the water's own rate of change so it does not lag the swell.
+### Floating things
+
+`Floater` (`ocean/floating/`) is a Node3D that floats whatever is under it: it samples the water under a few points,
+fits heave, pitch and roll to them (`ocean/core/Floating/PlaneFit.cs`) and follows that pose critically damped, fed
+the water's own rate of change so it does not lag the swell. It is kinematic: the water sets the pose and nothing
+pushes back, so it never capsizes or drifts and costs one batched `SampleWater` of its points per frame. Move it in
+xz and turn it with `Heading`; it owns its height and tilt.
+
+```csharp
+var crate = new Floater { Position = new Vector3(x, 0f, z), Draft = 0.2f };   // finds the ocean by itself
+crate.AddChild(crateMesh);                                                    // points from the mesh's footprint
+AddChild(crate);
+```
+
+Without `Points` it takes them from its meshes' waterline footprint: one point for something under 1.5 m, two along a
+long thin thing, four corners otherwise. `Draft` is its origin's height above the water, `FloatFrequency` how firmly it
+follows (lower rides over short waves). It finds the first ocean in the tree (group `Ocean.Group`) unless given
+`Water`. The demo boat (`demo/boat/Boat.cs`) is a `Floater` on six hull points that steers itself; the pontoon
+(heave only, one point), a crate and a log off the south coast use it too.
 
 ## Sea spray
 
