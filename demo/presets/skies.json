@@ -38,5 +38,14 @@
     "sunElevation": 14.2,
     "sunColor": [1.0, 0.75, 0.6],
     "sunEnergy": 1.5
+  },
+  {
+    "id": "wine_dark",
+    "file": "sbs_cloudy_sky_17.png",
+    "sunAzimuth": 89.8,
+    "sunElevation": 4,
+    "sunColor": [1.0, 0.32, 0.2],
+    "sunEnergy": 1.6,
+    "skyEnergy": 0.4
   }
 ]

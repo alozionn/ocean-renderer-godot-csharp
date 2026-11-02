@@ -84,6 +84,14 @@ public static class OceanConfigJson
         return false;
     }
 
+    public static JsonElement Bool(bool v) => JsonSerializer.SerializeToElement(v);
+
+    public static bool TryBool(JsonElement e, out bool v)
+    {
+        v = e.ValueKind == JsonValueKind.True;
+        return e.ValueKind is JsonValueKind.True or JsonValueKind.False;
+    }
+
     public static bool TryNumber(JsonElement e, out float v)
     {
         v = 0;

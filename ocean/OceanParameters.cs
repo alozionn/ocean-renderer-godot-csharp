@@ -142,6 +142,9 @@ internal static class OceanParameters
                 list.Add(Parameter.Float(id, label, group, order++, () => SurfaceFloat(ocean, name),
                     v => Edit(ocean, c => c.Surface[name] = OceanConfigJson.Number(v)), r[0], r[1], r.Length > 2 ? r[2] : 0.01));
             }
+            else if (type == Variant.Type.Bool)
+                list.Add(Parameter.Bool(id, label, group, order++, () => SurfaceBool(ocean, name),
+                    v => Edit(ocean, c => c.Surface[name] = OceanConfigJson.Bool(v))));
             else if (type == Variant.Type.Color)
                 list.Add(Parameter.Color(id, label, group, order++, () => SurfaceColor(ocean, name),
                     v => Edit(ocean, c => c.Surface[name] = OceanConfigJson.Color(v))));
@@ -163,6 +166,9 @@ internal static class OceanParameters
 
     static float SurfaceFloat(Ocean ocean, string name) =>
         ocean.Config.Surface.TryGetValue(name, out var e) && OceanConfigJson.TryNumber(e, out float f) ? f : SurfaceValue(ocean, name).AsSingle();
+
+    static bool SurfaceBool(Ocean ocean, string name) =>
+        ocean.Config.Surface.TryGetValue(name, out var e) && OceanConfigJson.TryBool(e, out bool b) ? b : SurfaceValue(ocean, name).AsBool();
 
     static Vector3N SurfaceColor(Ocean ocean, string name)
     {

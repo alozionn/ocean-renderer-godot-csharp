@@ -349,6 +349,8 @@ public partial class Ocean : Node3D
                 _material.SetShaderParameter(name, RenderingServer.ShaderGetParameterDefault(_material.Shader.GetRid(), name));
             else if (OceanConfigJson.TryNumber(value, out float f))
                 _material.SetShaderParameter(name, f);
+            else if (OceanConfigJson.TryBool(value, out bool on))
+                _material.SetShaderParameter(name, on);
             else if (OceanConfigJson.TryColor(value, out var c))
                 _material.SetShaderParameter(name, new Color(c.X, c.Y, c.Z));
         }

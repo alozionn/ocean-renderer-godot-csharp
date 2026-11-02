@@ -121,9 +121,11 @@ uniform float shore_waves_land : hint_range(0.0, 30.0, 0.5) = 6.0;
 // the moving waterline and is textured by the foam lace.
 uniform float edge_foam_width : hint_range(0.0, 5.0, 0.05) = 0.8;
 uniform float edge_foam_strength : hint_range(0.0, 2.0, 0.01) = 0.9;
-// Edge foam on the terrain's own shoreline (0-1). Off by default: there the breaking foam already reaches the beach, and a
-// thin line at the very edge, apart from it, looked wrong. Objects in deeper water (rocks, piles, hulls) always get it.
-uniform float edge_foam_terrain : hint_range(0.0, 1.0, 0.01) = 0.0;
+// Waterline: the edge line on the terrain's own beaches too, a thin white line where the water meets the sand, apart from
+// the breaking foam (the toon / intersection-foam shoreline). Off: on beaches only the breaking and wash foam reach the
+// edge; objects in deeper water (rocks, piles, hulls) always get the edge line.
+uniform bool waterline_foam = true;
+uniform float waterline_width : hint_range(0.0, 3.0, 0.05) = 0.8;
 // Breaking: water shallower than breaking_ratio x the wave height injects foam into the foam field. Lower: a shorter band.
 uniform float breaking_ratio : hint_range(0.0, 3.0, 0.01) = 0.9;
 uniform float breaking_strength : hint_range(0.0, 2.0, 0.01) = 0.6;
@@ -258,8 +260,10 @@ void fragment() {
 	// field, which also calms its open-sea foam there.
 	// Only for something solid under the water (a crest in front of a rock face above it is not contact). Something solid
 	// where the terrain says the water is deep is an object; where the terrain itself is that close, it is the beach.
-	float object = mix(edge_foam_terrain, 1.0, smoothstep(1.5, 4.0, sea.wave_depth - max(above, 0.0)));
-	float edge_foam = (1.0 - smoothstep(0.0, edge_foam_width, max(above, 0.0))) * step(-0.2, above) * solid * object * edge_foam_strength;
+	float object = smoothstep(1.5, 4.0, sea.wave_depth - max(above, 0.0));
+	float edge_width = mix(waterline_width, edge_foam_width, object);
+	object = mix(waterline_foam ? 1.0 : 0.0, 1.0, object);
+	float edge_foam = (1.0 - smoothstep(0.0, edge_width, max(above, 0.0))) * step(-0.2, above) * solid * object * edge_foam_strength;
 	FoamSample foam = foam_composite(v_grid, grid_dx, grid_dy, dist, edge_foam, b > 0.0);
 	float milk = smoothstep(0.0, milk_range, foam.density) * milk_strength;
 

@@ -13,6 +13,8 @@ public sealed class SkyPreset
     public float SunElevation { get; set; }
     public float[] SunColor { get; set; } = { 1, 1, 1 };
     public float SunEnergy { get; set; } = 1;
+    /// <summary>Sky brightness (energy multiplier); below 1 for dusk.</summary>
+    public float SkyEnergy { get; set; } = 1;
 
     public static List<SkyPreset> ParseList(string json) =>
         JsonSerializer.Deserialize<List<SkyPreset>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();

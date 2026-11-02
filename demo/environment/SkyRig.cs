@@ -44,6 +44,7 @@ public sealed class SkyRig
             };
         else
             sky.SkyMaterial = new PanoramaSkyMaterial { Panorama = GD.Load<Texture2D>(SkyDir + Current.File), EnergyMultiplier = 1 };
+        SetSkyEnergy(Current.SkyEnergy);
         var c = Current.SunColor;
         _sun.LightColor = new Color(c[0], c[1], c[2]);
         _sun.LightEnergy = Current.SunEnergy;

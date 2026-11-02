@@ -1,0 +1,32 @@
+{
+  "resolution": 512,
+  "simulationRate": 60,
+  "cascades": [
+    { "patchSize": 400, "windSpeed": 11, "windDirection": 20, "fetch": 200000, "suppression": 0.5, "timeScale": 1, "heightScale": 0.9, "choppiness": 0.9 },
+    { "patchSize": 73, "windSpeed": 10, "windDirection": 35, "fetch": 60000, "suppression": 0.1, "timeScale": 1, "heightScale": 0.85, "choppiness": 1.0 },
+    { "patchSize": 13.7, "windSpeed": 7, "windDirection": 0, "fetch": 30000, "suppression": 0.02, "timeScale": 1, "heightScale": 0.8, "choppiness": 0.8 }
+  ],
+  "foam": {
+    "bias": 0.7, "gain": 5, "injectRate": 1.0, "decay": 0.45, "freshDecay": 2.5,
+    "diffuseAlong": 1.5, "diffuseAcross": 0.3, "streakAngleOffset": 0,
+    "weightSwell": 1, "weightChop": 1, "weightRipples": 0.3
+  },
+  "foamTexture": "crest",
+  "surface": {
+    "deep_color": "#05041a",
+    "shallow_color": "#160c30",
+    "height_tint": "#1c0c33",
+    "height_tint_strength": 0.12,
+    "water_transmittance": "#6a4d99",
+    "sss_color": "#1e0a33",
+    "bubble_color": "#806678",
+    "foam_color": "#d9ccd1",
+    "milk_color": "#4d4466",
+    "lagoon_color": "#2a1050",
+    "lagoon_strength": 0.4,
+    "sediment_color": "#66504a",
+    "normal_chop": 1.0,
+    "normal_ripples": 0.7,
+    "roughness": 0.08
+  }
+}
