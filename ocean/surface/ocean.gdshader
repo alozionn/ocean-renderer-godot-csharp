@@ -14,7 +14,7 @@ uniform sampler2D slope_2 : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 patch_sizes = vec3(400.0, 73.0, 13.7);
 uniform vec3 texel_sizes = vec3(0.78125, 0.142578, 0.026758);
 uniform float mesh_spacing = 0.25; // RingLayout: inner vertex spacing (m)
-uniform float mesh_growth = 0.0281; // RingLayout.Growth(): outer spacing per metre of Chebyshev distance
+uniform float mesh_growth = 0.026; // RingLayout.Growth(): outer spacing per metre of Chebyshev distance
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D foam_near : filter_linear, repeat_disable;

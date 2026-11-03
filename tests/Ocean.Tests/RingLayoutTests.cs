@@ -8,7 +8,7 @@ public class RingLayoutTests
     public async Task RingsReachTheOuterSize()
     {
         await Assert.That(RingLayout.HalfSize(32)).IsEqualTo(8f).Within(1e-4f);
-        await Assert.That(RingLayout.HalfSize(256)).IsEqualTo(4000f).Within(0.5f);
+        await Assert.That(RingLayout.HalfSize(256)).IsEqualTo(2500f).Within(0.5f);
     }
 
     [Test]

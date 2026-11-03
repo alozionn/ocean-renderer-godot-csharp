@@ -19,9 +19,13 @@ namespace Ocean;
 public partial class Ocean : Node3D
 {
     /// <summary>The group every ocean joins, so floaters and other helpers find one without wiring.</summary>
-    public const string Group = "ocean";
+    public static readonly StringName Group = "ocean";
 
     [Export(PropertyHint.File, "*.json")] public string ConfigPath { get; set; } = "";
+    /// <summary>Edge-to-edge size of the camera-centred surface mesh (m). Read in _Ready.</summary>
+    [Export(PropertyHint.Range, "100,20000,10")] public float SurfaceExtent { get; set; } = 5000f;
+    /// <summary>Rings of the surface mesh, (2 rings + 1)^2 vertices; fewer coarsen the far water. Read in _Ready.</summary>
+    [Export(PropertyHint.Range, "64,512,1")] public int SurfaceRings { get; set; } = 256;
 
     /// <summary>The live config. Change it through <see cref="Apply"/> or <see cref="Parameters"/>.</summary>
     public OceanConfig Config => _config;
@@ -38,6 +42,9 @@ public partial class Ocean : Node3D
     OceanCascade[] _cascades = Array.Empty<OceanCascade>();
     bool[] _spectrumDirty = Array.Empty<bool>();
     OceanFoamField _near, _far;
+    const int FarTickDivisor = 2;
+    double _farDt;
+    long _farTicks;
     TickScheduler _scheduler;
     double _clock;
     MeshInstance3D _surface;
@@ -47,6 +54,7 @@ public partial class Ocean : Node3D
     SeaFloor _seaFloor;
     ShoreTextures _shore;
     string _root;
+    float _sprayLevel = float.NaN;
 
     /// <summary>The ground under the water, if a terrain has set one (<see cref="SetSeaFloor"/>).</summary>
     public SeaFloor SeaFloor => _seaFloor;
@@ -84,7 +92,7 @@ public partial class Ocean : Node3D
     }
 
     /// <summary>Sets a uniform both the surface and the spray read.</summary>
-    void SetShared(string name, Variant value)
+    void SetShared(StringName name, Variant value)
     {
         _material?.SetShaderParameter(name, value);
         _sprayMaterial?.SetShaderParameter(name, value);
@@ -113,12 +121,10 @@ public partial class Ocean : Node3D
     public override void _Ready()
     {
         AddToGroup(Group);
-        _root =((Resource)GetScript()).ResourcePath.GetBaseDir() + "/";
+        _root = ((Resource)GetScript()).ResourcePath.GetBaseDir() + "/";
         _surface = GetNode<MeshInstance3D>("Surface");
-        _surface.Mesh = OceanMesh.Create();
         _material = (ShaderMaterial)_surface.MaterialOverride;
-        _material.SetShaderParameter(SurfaceUniforms.MeshSpacing, OceanMesh.SnapStep);
-        _material.SetShaderParameter(SurfaceUniforms.MeshGrowth, RingLayout.Growth());
+        BuildSurface();
         _material.SetShaderParameter(SurfaceUniforms.Caustics, CausticTexture.Get());
         _spray = GetNodeOrNull<GpuParticles3D>("Spray");
         _sprayMaterial = _spray?.ProcessMaterial as ShaderMaterial;
@@ -143,13 +149,26 @@ public partial class Ocean : Node3D
         UploadSeaFloor();
         _near = new OceanFoamField(_pipelines, 1024, 256f);
         _far = new OceanFoamField(_pipelines, 1024, 2048f);
-        _scheduler = new TickScheduler(_config.Cascades.Length + 1, _config.SimulationRate);
+        _scheduler = new TickScheduler(_config.Cascades.Length + 2, _config.SimulationRate);
         BuildCascades();
         SetFoamDetail();
         ApplySurfaceOverrides(_config.Surface.Keys);
         ApplySpray();
         ConfigureWater();
         _parameters = OceanParameters.Build(this);
+    }
+
+    /// <summary>
+    /// One mesh, bounded to its own extent. (Cut into 33 culled pieces it measured no faster: the 263k vertices cost
+    /// little next to the water's pixels, and the extra draws ate what culling saved.)
+    /// </summary>
+    void BuildSurface()
+    {
+        int rings = Math.Max(SurfaceRings, OceanMesh.LinearRings + 1);
+        float half = Mathf.Max(SurfaceExtent * 0.5f, 2f * OceanMesh.LinearRings * OceanMesh.SnapStep);
+        _surface.Mesh = OceanMesh.Create(rings, half);
+        _material.SetShaderParameter(SurfaceUniforms.MeshSpacing, OceanMesh.SnapStep);
+        _material.SetShaderParameter(SurfaceUniforms.MeshGrowth, RingLayout.Growth(rings, OceanMesh.LinearRings, OceanMesh.SnapStep, half));
     }
 
     public override void _ExitTree()
@@ -165,14 +184,15 @@ public partial class Ocean : Node3D
     public override void _Process(double delta)
     {
         _clock += delta;
-        Simulate();
+        var camera = GetViewport().GetCamera3D();
+        var eye = camera?.GlobalPosition ?? GlobalPosition;
+        Simulate(new Vector2(eye.X, eye.Z));
         if (_clock - _rateClock >= 1.0)
         {
             CascadeTickRate = (float)((CascadeTicks - _rateTicks) / (_clock - _rateClock));
             _rateClock = _clock;
             _rateTicks = CascadeTicks;
         }
-        var camera = GetViewport().GetCamera3D();
         if (camera != null)
         {
             var p = camera.GlobalPosition;
@@ -185,11 +205,15 @@ public partial class Ocean : Node3D
             }
         }
         FoldBodies();
-        _sprayMaterial?.SetShaderParameter(SurfaceUniforms.SeaLevel, GlobalPosition.Y);
+        if (_sprayMaterial != null && GlobalPosition.Y != _sprayLevel)
+        {
+            _sprayLevel = GlobalPosition.Y;
+            _sprayMaterial.SetShaderParameter(SurfaceUniforms.SeaLevel, _sprayLevel);
+        }
     }
 
     /// <summary>Records all work due this frame into one compute list, opened only if something is due.</summary>
-    void Simulate()
+    void Simulate(Vector2 eye)
     {
         long list = -1;
         var shore = _shore.Flush(); // buffer updates must happen outside the compute list
@@ -210,15 +234,22 @@ public partial class Ocean : Node3D
         if (_near != null && _scheduler.TryTick(_cascades.Length, _clock, false, out double foamDt))
         {
             if (list < 0) list = _rd.ComputeListBegin();
-            var camera = GetViewport().GetCamera3D();
-            var p = camera?.GlobalPosition ?? GlobalPosition;
-            var xz = new Vector2(p.X, p.Z);
-            _near.Record(list, xz, (float)foamDt, _config, shore);
-            _far.Record(list, xz, (float)foamDt, _config, shore);
+            _near.Record(list, eye, (float)foamDt, _config, shore);
             SetShared(SurfaceUniforms.FoamNear, _near.Texture);
-            _material.SetShaderParameter(SurfaceUniforms.FoamFar, _far.Texture);
             SetShared(SurfaceUniforms.FoamNearRect, _near.Rect);
-            _material.SetShaderParameter(SurfaceUniforms.FoamFarRect, _far.Rect);
+        }
+        // The far field only shows beyond foam_lod_start, without detail: every other tick, in its own phase slot.
+        if (_far != null && _scheduler.TryTick(_cascades.Length + 1, _clock, false, out double farDt))
+        {
+            _farDt += farDt;
+            if (_farTicks++ % FarTickDivisor == 0)
+            {
+                if (list < 0) list = _rd.ComputeListBegin();
+                _far.Record(list, eye, (float)_farDt, _config, shore);
+                _farDt = 0;
+                _material.SetShaderParameter(SurfaceUniforms.FoamFar, _far.Texture);
+                _material.SetShaderParameter(SurfaceUniforms.FoamFarRect, _far.Rect);
+            }
         }
         if (list >= 0) _rd.ComputeListEnd();
     }
@@ -232,7 +263,7 @@ public partial class Ocean : Node3D
         if (diff.Resolution || diff.CascadeCount)
         {
             FreeCascades();
-            _scheduler = new TickScheduler(_config.Cascades.Length + 1, _config.SimulationRate, _clock);
+            _scheduler = new TickScheduler(_config.Cascades.Length + 2, _config.SimulationRate, _clock);
             BuildCascades();
         }
         else
@@ -312,14 +343,14 @@ public partial class Ocean : Node3D
         int amount = Math.Max(1, (int)s.Amount);
         if (_spray.Amount != amount) _spray.Amount = amount;
         if (!Mathf.IsEqualApprox((float)_spray.Lifetime, s.Lifetime)) _spray.Lifetime = s.Lifetime;
-        _sprayMaterial.SetShaderParameter("spray_radius", s.Radius);
-        _sprayMaterial.SetShaderParameter("spray_threshold", s.Threshold);
-        _sprayMaterial.SetShaderParameter("spray_speed", s.Speed);
-        _sprayMaterial.SetShaderParameter("spray_wind", s.Wind);
-        _sprayMaterial.SetShaderParameter("spray_gravity", s.Gravity);
-        _sprayMaterial.SetShaderParameter("spray_size", s.Size);
-        _sprayMaterial.SetShaderParameter("spray_opacity", s.Opacity);
-        _sprayMaterial.SetShaderParameter("spray_shore", s.Shore);
+        _sprayMaterial.SetShaderParameter(SurfaceUniforms.SprayRadius, s.Radius);
+        _sprayMaterial.SetShaderParameter(SurfaceUniforms.SprayThreshold, s.Threshold);
+        _sprayMaterial.SetShaderParameter(SurfaceUniforms.SpraySpeed, s.Speed);
+        _sprayMaterial.SetShaderParameter(SurfaceUniforms.SprayWind, s.Wind);
+        _sprayMaterial.SetShaderParameter(SurfaceUniforms.SprayGravity, s.Gravity);
+        _sprayMaterial.SetShaderParameter(SurfaceUniforms.SpraySize, s.Size);
+        _sprayMaterial.SetShaderParameter(SurfaceUniforms.SprayOpacity, s.Opacity);
+        _sprayMaterial.SetShaderParameter(SurfaceUniforms.SprayShore, s.Shore);
     }
 
     void FreeCascades()

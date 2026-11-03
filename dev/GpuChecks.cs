@@ -215,22 +215,29 @@ internal static class GpuChecks
         const int n = 64;
         var rd = p.Rd;
         int mips = RdResources.MipCount(n);
-        var tex = RdResources.CreateTexture(rd, n, n, RenderingDevice.DataFormat.R16G16B16A16Sfloat, mips,
-            RdResources.Sampled | RenderingDevice.TextureUsageBits.CanUpdateBit);
-        var constant = new[] { 0.25f, -0.5f, 0.75f, 1.0f };
         int total = 0;
         for (int m = 0; m < mips; m++) total += (n >> m) * (n >> m) * 4;
-        var data = new float[total]; // the update covers every level: the constant in level 0, zeros below
-        for (int i = 0; i < n * n * 4; i++) data[i] = constant[i % 4];
-        rd.TextureUpdate(tex, 0, HalfBytes(data));
-        var views = new List<Rid>();
+        // The shader downsamples a cascade's three chains at once: one texture each, each holding its own constant.
+        var constants = new[] { new[] { 0.25f, -0.5f, 0.75f, 1.0f }, new[] { -1.0f, 0.5f, 0.125f, 2.0f }, new[] { 0.0f, 1.5f, -0.25f, 0.5f } };
+        var tex = new Rid[3];
+        var views = new List<Rid>[3];
+        for (int t = 0; t < 3; t++)
+        {
+            tex[t] = RdResources.CreateTexture(rd, n, n, RenderingDevice.DataFormat.R16G16B16A16Sfloat, mips,
+                RdResources.Sampled | RenderingDevice.TextureUsageBits.CanUpdateBit);
+            var data = new float[total]; // the update covers every level: the constant in level 0, zeros below
+            for (int i = 0; i < n * n * 4; i++) data[i] = constants[t][i % 4];
+            rd.TextureUpdate(tex[t], 0, HalfBytes(data));
+            views[t] = new List<Rid>();
+            for (int m = 0; m < mips; m++) views[t].Add(RdResources.MipView(rd, tex[t], m));
+        }
         var sets = new List<Rid>();
-        for (int m = 0; m < mips; m++) views.Add(RdResources.MipView(rd, tex, m));
         long list = rd.ComputeListBegin();
         rd.ComputeListBindComputePipeline(list, p.Mipmap);
         for (int m = 0; m < mips - 1; m++)
         {
-            var set = RdResources.ImageSet(rd, p.MipmapShader, views[m], views[m + 1]);
+            var set = RdResources.ImageSet(rd, p.MipmapShader, views[0][m], views[1][m], views[2][m],
+                views[0][m + 1], views[1][m + 1], views[2][m + 1]);
             sets.Add(set);
             var push = PushConstants.Mipmap.CreateBuffer();
             int s = n >> (m + 1);
@@ -241,15 +248,22 @@ internal static class GpuChecks
             rd.ComputeListAddBarrier(list);
         }
         rd.ComputeListEnd();
-        // texture_get_data returns every mip level, largest first.
-        float[] all = Halves(rd.TextureGetData(tex, 0));
         double worst = 0;
-        for (int i = n * n * 4; i < all.Length; i++) worst = Math.Max(worst, Math.Abs(all[i] - constant[i % 4]));
-        bool complete = all.Length > n * n * 4;
+        bool complete = true;
+        for (int t = 0; t < 3; t++)
+        {
+            // texture_get_data returns every mip level, largest first.
+            float[] all = Halves(rd.TextureGetData(tex[t], 0));
+            for (int i = n * n * 4; i < all.Length; i++) worst = Math.Max(worst, Math.Abs(all[i] - constants[t][i % 4]));
+            complete &= all.Length > n * n * 4;
+        }
         foreach (var s in sets) rd.FreeRid(s);
-        foreach (var v in views) rd.FreeRid(v);
-        rd.FreeRid(tex);
-        return (complete && worst < 1e-3, $"worst error {worst:E2} over {mips - 1} levels");
+        for (int t = 0; t < 3; t++)
+        {
+            foreach (var v in views[t]) rd.FreeRid(v);
+            rd.FreeRid(tex[t]);
+        }
+        return (complete && worst < 1e-3, $"worst error {worst:E2} over {mips - 1} levels of 3 chains");
     }
 
     public static float[] Floats(byte[] b)

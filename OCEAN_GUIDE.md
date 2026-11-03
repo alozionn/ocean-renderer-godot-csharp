@@ -79,11 +79,13 @@ The previous build measured 1125–1169 fps at 512² and 978 fps at 1024² on a 
 **Where the rest of the frame goes** (last build: 0.76 ms at 512² with glow; the breeze demo view 0.57 ms with glow off; a realistic floor is sub-0.5 ms without glow). Measured items are marked; the rest are estimates and the order to try them in:
 - **Glow** (measured): 0.1–0.2 ms. The single largest post cost. Fewer glow levels or a lower `glow_hdr_threshold` range trades directly.
 - **Anisotropic filtering on foam** (measured): 0.05 ms when applied to every foam tap; 0 when only on the sharp crest layer (section 9.3). Same lesson for any new texture: measure with and without.
-- **Vertices outside the view** (estimate, likely the biggest remaining win): the surface is one 263k-vertex mesh, so it is never frustum-culled and every vertex runs its three displacement taps even behind the camera (~60–70 % of the mesh at 70° fov). Splitting the ring grid into ~8 angular sectors (separate surfaces or `MeshInstance3D`s with tight AABBs, still snapped together) lets Godot cull them. Expect roughly 0.05–0.1 ms.
-- **Fewer rings** (estimate): R = 192 instead of 256 is 44 % fewer vertices; the outer rings are already sub-pixel at the horizon. Re-check `low_away` and `high_side` for faceting.
+- **Vertices outside the view** (measured, no gain): the 263k-vertex surface cut into 33 culled pieces (inner square, then four bands of sides and corners) rendered no faster than one mesh in the hero, low and top-down views, and drawn back to front (the water is in the transparent pass) it lost the near-first early-z until sorted by hand. The vertices cost little next to the water's pixels; the extra draws ate what culling saved. One mesh, with bounds that fit it.
+- **Fewer rings** (estimate): R = 192 instead of 256 is 44 % fewer vertices (`SurfaceRings` on the node); after the above, don't expect much. Re-check `low_away` and `high_side` for faceting.
 - **Screen and depth texture copies** (estimate): `hint_screen_texture` and `hint_depth_texture` each cost a full-screen copy (~0.02–0.04 ms each at 1080p). They are needed for refraction and shore depth; a variant without refraction for open ocean could drop the screen copy.
 - **Fragment foam** (estimate): up to 12 detail taps per pixel near the camera (3 crest, 3 tail, 6 relief). The relief taps are the cheapest to drop (bicubic range only).
 - **Engine floor**: measure an empty scene with the same sky, tonemap and fog to know what is not the ocean's. Run every comparison 3× with `--bench=8`; differences under ~0.02 ms are noise.
+- **FFT twiddle table and one evolution per row** (measured, slower): a shared-memory table of `e^{2πim/N}` read at `k · N/2 / span` hits one bank for the middle stages, and evolving h0 once per row (both pairs in one workgroup) halves pass 0's workgroups. Tick frames went from 0.239 to 0.255 ms (median, GPU timestamps); cos/sin inline stays.
+- **Sharing the foam hex lattice between the crest and tail taps** (measured, no gain): the shader compiler already shares it; both calls stay.
 
 ---
 
@@ -251,7 +253,7 @@ public partial class Ocean : Node3D
 
     public void SetSeaFloor(SeaFloor floor); public void ClearSeaFloor(); public SeaFloor SeaFloor { get; } // terrain (10.1)
     public void AddBody(WaterBody body); public void RemoveBody(WaterBody body); public void ClearBodies();
-    public void UpdateBodies();                                // after changing registered bodies; refolds next frame if needed
+    public void UpdateBodies();                                // after changing registered bodies; refolds on a worker if needed
     public IReadOnlyList<WaterBody> Bodies { get; } public BodyLayer BodyLayer { get; }
     public WaterSample SampleWater(Vector3 worldPosition);     // + batch overload; CPU, no readback
 }
@@ -329,7 +331,7 @@ Spectrum lessons:
   - **Jacobian partials `(Jxx−1, Jzz−1, Jxz)`** → their own RGBA16F with full mips. Store partials, not J: the Jacobian of a sum is not the sum of Jacobians.
 
 ### 8.3 `mipmap.glsl`
-2×2 box downsample, one dispatch per level, for the displacement, slope and partials chains (8×8 threads). The fft pass writes mip 0 through a single-mip view, as for the other chains.
+2×2 box downsample (8×8 threads), one dispatch per level for all three chains (displacement, slope, partials: six image bindings), so 9 dispatches and barriers per tick at 512², not 27. The fft pass writes mip 0 through a single-mip view.
 
 ### 8.4 C# side
 - `OceanPipelines` loads and frees all compute shaders and pipelines (pipelines before shaders).
@@ -337,7 +339,7 @@ Spectrum lessons:
 - `Ocean._ExitTree` frees foam fields, cascades, pipelines.
 
 ### 8.5 Scheduling (`Ocean.Core.Scheduling.TickScheduler`)
-- `SimulationRate` 60 Hz. Cascade i's first tick at `i · interval / 3`; the two foam fields share their own phase slot after the last cascade. At high fps a frame records at most one cascade or the fields.
+- `SimulationRate` 60 Hz, five clients on staggered phases (client i first ticks at `i · interval / 5`): the three cascades, the near foam field, the far foam field. The far field only shows beyond `foam_lod_start` without detail, so it records every other tick of its slot, with the summed dt. At high fps a frame records at most one of them.
 - Per frame, a client is due if `clock ≥ NextTick` (or its spectrum is dirty). On tick: `dt = clock − LastTick`, `LastTick = clock`, `NextTick = max(NextTick + interval, clock)`. That keeps the phase, and when frames are slower than the tick rate everything due ticks every frame.
 - Cascade time advances by `dt · TimeScale`; foam fields get the real `dt`. Everything is frame-rate independent.
 - All due work for a frame goes into **one** compute list, opened only if something is due.
@@ -488,9 +490,9 @@ These are a safety net; the captures decide.
 
 `render_mode world_vertex_coords, blend_mix, depth_draw_always, cull_back, shadows_disabled`. Includes: `sampling` (bicubic, cascade sampling, slope variance, view position), `lighting` (rough Fresnel, Smith, GGX, Atlas scatter, horizon clamp), `foam_composite`. Group the uniforms with `group_uniforms` (geometry, colour, surface, distance, scattering, foam): the UI's surface sections come from these groups.
 
-- **Mesh** (`Ocean.Core.Mesh.RingLayout` → `OceanMesh`): a `(2R+1)²` grid, R = 256 rings. Chebyshev ring n has half-size `n · 0.25 m` for the first 32 rings, then grows geometrically to 4000 m at ring 256 (~263k vertices). Indices sorted by ring so near water draws first (early-z with `depth_draw_always`). Clockwise seen from above. Huge `CustomAabb`; `cast_shadow` off. The mesh snaps to the camera's xz in 0.25 m steps.
+- **Mesh** (`Ocean.Core.Mesh.RingLayout` → `OceanMesh`): a `(2R+1)²` grid, R = 256 rings (`SurfaceRings`). Chebyshev ring n has half-size `n · 0.25 m` for the first 32 rings, then grows geometrically to 2500 m at ring 256 (`SurfaceExtent` 5000 m edge to edge; ~263k vertices). The outermost ring is pushed out 4× as a flat skirt to the horizon: without it a high camera sees a strip of sky under the horizon. Indices sorted by ring so near water draws first (early-z with `depth_draw_always`). Clockwise seen from above. `CustomAabb` fits the skirt plus the waves; `cast_shadow` off. The mesh snaps to the camera's xz in 0.25 m steps.
 - **Vertex:** sum the three displacement samples, each × `1 − smoothstep(0.25·d, d, dist)` with d = (3000, 800, 200) m. `v_grid = VERTEX.xz` before displacement; `v_height = d.y`.
-- **Displacement LOD (no swimming far waves):** each vertex samples the displacement at `lod = max(0, log2(spacing / max(texel, 0.25 m)) + displacement_lod_bias)`, with its own spacing `spacing = max(0.25, chebyshev_offset · RingLayout.Growth())` (growth ≈ 0.0281: the outer rings are 28 m apart at 1 km). Without it the geometric rings point-sample waves far shorter than their spacing; since the whole mesh slides with the camera in 0.25 m steps, those vertices land on different parts of the waves every step and the far sea turns "very wavy", reshaping as you move, with fake crests that get no foam (the foam field, built from properly filtered partials, knows they aren't there). The inner rings snap to exactly their own spacing, so they never swim; the `max(texel, 0.25 m)` keeps them at mip 0 and the near look unchanged.
+- **Displacement LOD (no swimming far waves):** each vertex samples the displacement at `lod = max(0, log2(spacing / max(texel, 0.25 m)) + displacement_lod_bias)`, with its own spacing `spacing = max(0.25, chebyshev_offset · RingLayout.Growth())` (growth ≈ 0.026 at 2500 m: the outer rings are 26 m apart at 1 km). Without it the geometric rings point-sample waves far shorter than their spacing; since the whole mesh slides with the camera in 0.25 m steps, those vertices land on different parts of the waves every step and the far sea turns "very wavy", reshaping as you move, with fake crests that get no foam (the foam field, built from properly filtered partials, knows they aren't there). The inner rings snap to exactly their own spacing, so they never swim; the `max(texel, 0.25 m)` keeps them at mip 0 and the near look unchanged.
 - **Normals:** cascade slopes × `normal_swell / chop / ripples` (1 / 0.8 / 0.45). Bicubic (B-spline, 4 bilinear taps) within `bicubic_distance` 60 m, blended out over 70–100 % of it; trilinear-anisotropic beyond.
 - **Distance calming:** normal strength × `mix(normal_fade_floor 0.12, 1, exp(−d / normal_fade_range 220))`; chop fades out by 600 m, ripples by 120 m. Don't turn the removed slope into roughness: the rough-surface Fresnel drops and the far field goes dark brown.
 - **Roughness:** LEAN-style variance `Σ strength² · max(slope.w − |slope.xy|², 0)` with the un-calmed strengths, **only beyond the bicubic range** (up close it makes dark blotches); `α = sqrt(roughness⁴ + variance)`, roughness 0.12, `variance_roughness` 1.
@@ -514,7 +516,7 @@ These are a safety net; the captures decide.
 - depth: grounded (terrain depth ≤ draft) inside → `min(depth, −top)` (open stays as the terrain's: the waves keep running inside the footprint, hidden by the body; cutting them there stretched the mesh into a wall of water around it); grounded with a skirt outside → `min(depth, terrain_depth · min(s / skirt, 1))`; floating inside → unchanged (waves run under a moored hull).
 - distance (bodies with top > 0 only; a submerged body has no waterline, so no contact ring, only breaking): `min(d, s + (d_terrain − s) · smoothstep(reach, 1.5·reach + 1, s))`: the body's signed distance near it, exactly the terrain's beyond the blend, so pages join the coarse texture without a seam (tested).
 - shelter: `max` of each body's lee: with u along the swell from the centre, v across, half depth a, half width w, length L = LeeLength · 2w, behind = max(u − a, 0): `Lee · (1 − smoothstep(0.6w', 1.2w' + 0.5, v)) · saturate((u + a)/2a) · (1 − smoothstep(0, L, behind)) · smoothstep(0, 1, s)`, w' = w (1 − behind / 2L). Continuous across the footprint (ramping from the upwind to the downwind face): forcing it to 0 inside made the swell step from full to 40 % at the edge and stood the mesh up into a wall of water on the sheltered side (tested).
-Upload: atlas RGBA32F (pages in rows of ⌈√n⌉), index R32F (page + 1, `texelFetch`), `body_rect` (corner xz, page size, pages per row), `body_samples`. Rebuilt in `_Process` at most once a frame when `UpdateBodies`/`Add`/`Remove`/`SetSeaFloor`/the swell direction changed **and** the hash of the stationary bodies differs.
+Upload: atlas RGBA32F (pages in rows of ⌈√n⌉), index R32F (page + 1, `texelFetch`), `body_rect` (corner xz, page size, pages per row), `body_samples`. Refolded when `UpdateBodies`/`Add`/`Remove`/`SetSeaFloor`/the swell direction changed **and** the hash of the stationary bodies differs: the fold runs on a worker (`Task.Run`) over clones of the stationary bodies, and `_Process` uploads its result on the first frame after it finishes, so a boat that moors or casts off costs no hitch. A change while a fold runs waits for it, then refolds if the hash moved.
 
 **Swell direction** (for the lee): minus cascade 0's wind vector. The spectrum's energy sits at k along the wind and each component is `cos(k·p + ωt + φ)`, so crests travel along −k (tested). Spray's `wind_dir` still uses +wind.
 

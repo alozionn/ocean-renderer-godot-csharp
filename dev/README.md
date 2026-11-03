@@ -22,7 +22,7 @@ Not shipped: `dotnet build -p:Ship=true` excludes this folder, and nothing outsi
 | `--interval=<s>` | with `--burst`: one frame every s seconds (a time lapse) |
 | `--boat=x,z[,heading]` | puts the demo boat there, stopped; with `--burst`, prints its heave, pitch and roll per frame against the sampler and the read-back GPU surface |
 | `--no-float` | the boat ignores the water (bench A/B for the sampler) |
-| `--bench=<s>` | average and 1 %-low frame time after a 3 s warm-up |
+| `--bench=<s>` | average and 1 %-low frame time after a 3 s warm-up, and the viewport's GPU render time (at 1000+ fps the frame time is mostly CPU) |
 | `--selftest` | GPU checks (incl. the water sampler against read-back swell and chop) + foam targets, PASS/FAIL per check, exit code 0/1 |
 | `--foam-stats` | foam field numbers at 60 Hz and 120 Hz from the hero pose |
 | `--panels` | shows both parameter panels unfolded (for UI captures) |

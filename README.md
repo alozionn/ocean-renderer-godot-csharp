@@ -121,7 +121,7 @@ var hull = WaterBody.Hull(boatXz, headingRad, length: 30f, beam: 11f, draft: 2.5
 ocean.AddBody(hull);
 
 hull.Position = newXz;      // bodies are plain objects: change them, then
-ocean.UpdateBodies();       // refold (next frame, only if a stationary body really changed)
+ocean.UpdateBodies();       // refold (on a worker from the next frame, only if a stationary body really changed)
 hull.Stationary = false;    // under way: left out of the shore data, still in the list (velocity for later effects)
 ```
 
@@ -140,7 +140,7 @@ without a seam; a submerged body has no waterline and only makes the water shall
 into it; it calms swell fully, chop by 80 %, ripples by 30 %). The shader looks a page up first (one `texelFetch` in a
 small index texture) over the coarse sea floor, so every shore effect above, the foam field and the CPU water sampler
 treat islands and bodies alike. Updating bodies rebuilds only the pages (milliseconds), never the terrain's distance
-transform; changing the swell direction refolds the lee. Without bodies the index is off and nothing changes. Measured
+transform, on a worker thread, so the frame never waits; changing the swell direction refolds the lee. Without bodies the index is off and nothing changes. Measured
 cost: the shore foam in the foam field compute plus the lighter surface shader came out 0.01–0.04 ms per frame faster
 than drawing a band and surf lines (`--bench`, 1080p). Calm uses the terrain's depth only (`WaveDepth`): bodies break
 waves, they do not flatten them.
@@ -229,17 +229,19 @@ Plain JSON (camelCase, unknown fields ignored, missing fields keep their default
 ## How the per-frame GPU work is scheduled
 
 Rendering a frame does not need a simulation step. The cascades and the foam fields tick at a fixed rate
-(`simulationRate`, 60 Hz) on staggered phases: with three cascades and the foam slot, each client's first tick is a
-quarter interval after the previous one. At 1000+ fps most frames record no compute at all, and a frame records at
-most one cascade or the foam fields. Everything due in a frame goes into one compute list, opened only when something
-is due. When frames are slower than the tick rate, everything due ticks every frame. Cascade time advances by the real
-elapsed time × `timeScale`, so the result is frame-rate independent. A cascade tick is: evolve the spectrum while
-loading each row, row FFTs, column FFTs with the outputs assembled in registers (displacement + Jacobian, slope,
-Jacobian partials), then mip chains for displacement, slope and partials.
+(`simulationRate`, 60 Hz) on staggered phases: with three cascades and the two foam fields, each client's first tick
+is a fifth of an interval after the previous one (the far field records every other tick). At 1000+ fps most frames
+record no compute at all, and a frame records at most one cascade or one foam field. Everything due in a frame goes
+into one compute list, opened only when something is due. When frames are slower than the tick rate, everything due
+ticks every frame. Cascade time advances by the real elapsed time × `timeScale`, so the result is frame-rate
+independent. A cascade tick is: evolve the spectrum while loading each row, row FFTs, column FFTs with the outputs
+assembled in registers (displacement + Jacobian, slope, Jacobian partials), then one mip chain pass per level for
+displacement, slope and partials together.
 
 The surface is one camera-centred mesh of square rings: 0.25 m spacing for the first 8 m, then growing geometrically
-to 4 km. Each vertex samples the displacement at the mip that matches its own spacing, so the coarse outer rings show
-only the waves they can resolve instead of aliasing and swimming as the camera moves.
+to 2.5 km (5 km across), then a flat skirt out to the horizon. Each vertex samples the displacement at the mip that
+matches its own spacing, so the coarse outer rings show only the waves they can resolve instead of aliasing and
+swimming as the camera moves.
 
 ## The foam pipeline in one paragraph
 

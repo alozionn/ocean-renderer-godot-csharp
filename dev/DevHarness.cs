@@ -115,7 +115,9 @@ public partial class DevHarness : Node
         {
             if (_args.TryGetValue("shore", out var probes))
             {
-                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); // bodies fold in the ocean's next _Process
+                // bodies fold on a worker from the ocean's next _Process
+                do await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                while (!_ocean.BodiesFolded);
                 PrintShore(probes);
             }
             if (_args.ContainsKey("selftest")) exit = GpuChecks.Run(_ocean.Pipelines) & GpuChecks.Report("water sampler vs GPU swell", GpuChecks.WaterSampler(_ocean)) & await FoamTargets() ? 0 : 1;
@@ -144,7 +146,7 @@ public partial class DevHarness : Node
         }
     }
 
-    string Tag =>_args.TryGetValue("tag", out var t) && t.Length > 0 ? t : "cap";
+    string Tag => _args.TryGetValue("tag", out var t) && t.Length > 0 ? t : "cap";
 
     async Task Wait(double seconds)
     {
@@ -252,24 +254,32 @@ public partial class DevHarness : Node
         return ok;
     }
 
-    /// <summary>Average and 1 %-low frame time after a 3 s warm-up, at the hero pose (or --cam).</summary>
+    /// <summary>
+    /// Average and 1 %-low frame time after a 3 s warm-up, at the hero pose (or --cam), and the viewport's average GPU
+    /// render time: at 1000+ fps the frame time is mostly CPU, so draw-side savings only show in the GPU number.
+    /// </summary>
     async Task Bench(double seconds)
     {
         if (!_args.ContainsKey("cam")) Captures.Place(_camera, Captures.Poses["hero"]);
+        var viewport = GetViewport().GetViewportRid();
+        RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
         await Wait(3.0);
         var times = new List<double>();
+        double gpu = 0;
         ulong last = Time.GetTicksUsec(), end = last + (ulong)(seconds * 1e6);
         while (last < end)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             ulong now = Time.GetTicksUsec();
             times.Add((now - last) / 1000.0);
+            gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport);
             last = now;
         }
+        gpu /= times.Count;
         times.Sort();
         double avg = times.Average(), low = times.Skip((int)(times.Count * 0.99)).Average();
         var size = GetViewport().GetVisibleRect().Size;
-        GD.Print(FormattableString.Invariant($"bench {Tag}: {size.X}x{size.Y} res {_ocean.Config.Resolution} frames {times.Count} avg {avg:F3} ms ({1000 / avg:F0} fps) 1%-low {low:F3} ms ({1000 / low:F0} fps)"));
+        GD.Print(FormattableString.Invariant($"bench {Tag}: {size.X}x{size.Y} res {_ocean.Config.Resolution} frames {times.Count} avg {avg:F3} ms ({1000 / avg:F0} fps) 1%-low {low:F3} ms ({1000 / low:F0} fps) gpu {gpu:F3} ms"));
     }
 
     async Task Capture(IEnumerable<string> poses)

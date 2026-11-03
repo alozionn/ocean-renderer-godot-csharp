@@ -14,7 +14,7 @@ internal sealed class OceanCascade
     readonly byte[] _fftPush0 = PushConstants.Fft.CreateBuffer();
     readonly byte[] _fftPush1 = PushConstants.Fft.CreateBuffer();
     readonly byte[][] _mipPush;
-    readonly Rid[] _dispMips, _slopeMips, _partialMips, _dispMipSets, _slopeMipSets, _partialMipSets;
+    readonly Rid[] _dispMips, _slopeMips, _partialMips, _mipSets;
     Rid _h0, _specA, _specB, _displacement, _slope, _partials;
     Rid _spectrumSet, _fftSet;
 
@@ -53,15 +53,12 @@ internal sealed class OceanCascade
         }
         _spectrumSet = RdResources.ImageSet(_rd, _p.SpectrumShader, _h0);
         _fftSet = RdResources.ImageSet(_rd, _p.FftShader, _h0, _specA, _specB, _dispMips[0], _slopeMips[0], _partialMips[0]);
-        _dispMipSets = new Rid[Mips - 1];
-        _slopeMipSets = new Rid[Mips - 1];
-        _partialMipSets = new Rid[Mips - 1];
+        _mipSets = new Rid[Mips - 1];
         _mipPush = new byte[Mips - 1][];
         for (int m = 0; m < Mips - 1; m++)
         {
-            _dispMipSets[m] = RdResources.ImageSet(_rd, _p.MipmapShader, _dispMips[m], _dispMips[m + 1]);
-            _slopeMipSets[m] = RdResources.ImageSet(_rd, _p.MipmapShader, _slopeMips[m], _slopeMips[m + 1]);
-            _partialMipSets[m] = RdResources.ImageSet(_rd, _p.MipmapShader, _partialMips[m], _partialMips[m + 1]);
+            _mipSets[m] = RdResources.ImageSet(_rd, _p.MipmapShader, _dispMips[m], _slopeMips[m], _partialMips[m],
+                _dispMips[m + 1], _slopeMips[m + 1], _partialMips[m + 1]);
             int s = System.Math.Max(1, size >> (m + 1));
             _mipPush[m] = PushConstants.Mipmap.CreateBuffer();
             PushConstants.Mipmap.Set(_mipPush[m], "dst_size", s, s);
@@ -113,11 +110,7 @@ internal sealed class OceanCascade
         {
             uint g = RdResources.Groups(System.Math.Max(1, Size >> (m + 1)), 8);
             _rd.ComputeListSetPushConstant(list, _mipPush[m], (uint)_mipPush[m].Length);
-            _rd.ComputeListBindUniformSet(list, _dispMipSets[m], 0);
-            _rd.ComputeListDispatch(list, g, g, 1);
-            _rd.ComputeListBindUniformSet(list, _slopeMipSets[m], 0);
-            _rd.ComputeListDispatch(list, g, g, 1);
-            _rd.ComputeListBindUniformSet(list, _partialMipSets[m], 0);
+            _rd.ComputeListBindUniformSet(list, _mipSets[m], 0);
             _rd.ComputeListDispatch(list, g, g, 1);
             _rd.ComputeListAddBarrier(list);
         }
@@ -139,12 +132,7 @@ internal sealed class OceanCascade
         PartialsTexture.TextureRdRid = default;
         RdResources.Free(_rd, ref _spectrumSet);
         RdResources.Free(_rd, ref _fftSet);
-        for (int m = 0; m < Mips - 1; m++)
-        {
-            RdResources.Free(_rd, ref _dispMipSets[m]);
-            RdResources.Free(_rd, ref _slopeMipSets[m]);
-            RdResources.Free(_rd, ref _partialMipSets[m]);
-        }
+        for (int m = 0; m < Mips - 1; m++) RdResources.Free(_rd, ref _mipSets[m]);
         for (int m = 0; m < Mips; m++)
         {
             RdResources.Free(_rd, ref _dispMips[m]);
