@@ -18,12 +18,12 @@ layout(set = 0, binding = 5, rgba16f) restrict writeonly uniform image2D partial
 layout(push_constant, std430) uniform Params {
 	int size;
 	int pass_index;
-	float time;
+	float time_fraction; // simulation time = time_whole + time_fraction (OceanCascade.SetFftParams)
 	float patch_size;
 	float height_scale;
 	float choppiness;
+	float time_whole; // whole seconds, exact as a float up to 2^24 s (194 days)
 	float pad0;
-	float pad1;
 } p;
 
 const float G = 9.81;
@@ -69,12 +69,22 @@ void inverse_fft(int tid) {
 	}
 }
 
+// omega * t in radians, wrapped, without a large float: a single float clock steps by 4 ms after 10 hours and the fast
+// ripples stuttered. The whole seconds go through an exact product (fma gives its rounding error), so only the
+// fractional turns are kept, to about 1e-7 of a turn however long the game runs.
+float wave_phase(float omega) {
+	float f = omega / (2.0 * PI); // turns per second
+	precise float turns = f * p.time_whole;
+	precise float error = fma(f, p.time_whole, -turns);
+	return 2.0 * PI * fract(fract(turns) + error + f * p.time_fraction);
+}
+
 vec4 packed_pair(ivec2 id, int pair) {
 	vec4 s = imageLoad(h0_image, id);
 	ivec2 m = id - ivec2(greaterThanEqual(id, ivec2(p.size / 2))) * p.size;
 	vec2 k = 2.0 * PI * vec2(m) / p.patch_size;
 	float kl = length(k);
-	float phase = sqrt(G * kl) * p.time;
+	float phase = wave_phase(sqrt(G * kl));
 	vec2 e = vec2(cos(phase), sin(phase));
 	vec2 h = cmul(s.xy, e) + cmul(s.zw, vec2(e.x, -e.y));
 	vec2 u = kl > 1e-6 ? k / kl : vec2(0.0);

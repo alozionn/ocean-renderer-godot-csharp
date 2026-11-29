@@ -23,6 +23,7 @@ internal static class GpuChecks
         bool ok = true;
         ok &= Report("spectrum vs CPU", SpectrumVsCpu(pipelines));
         ok &= Report("single wave", SingleWave(pipelines));
+        ok &= Report("phase step after 10 h", LongSessionStep(pipelines));
         ok &= Report("mip chain of a constant", MipConstant(pipelines));
         return ok;
     }
@@ -99,6 +100,41 @@ internal static class GpuChecks
         double expectedMinJ = 1 - chop * k * a;
         bool ok = eD < 1e-3 && eS < 1e-3 && eJ < 2e-3 && sharpens && Math.Abs(minJ - expectedMinJ) < 2e-3;
         return (ok, $"displacement {eD:E2} m, slope {eS:E2}, J {eJ:E2}, min J {minJ:F4} (expected {expectedMinJ:F4}), crests sharpen: {sharpens}");
+    }
+
+    /// <summary>
+    /// A fast single wave (2 cm, about 11 rad/s) ten hours in: the phase it advances in one 60 Hz tick, read back from two
+    /// ticks, must match ω·dt. A plain float clock there steps by 4 ms and missed by about 0.02 rad.
+    /// </summary>
+    static (bool, string) LongSessionStep(OceanPipelines p)
+    {
+        const int n = 512, m = 200;
+        const float L = 100f, a = 0.1f;
+        const double t0 = 36_000.37, dt = 1.0 / 60.0;
+        var rd = p.Rd;
+        var cascade = new OceanCascade(p, 0, n);
+        var h0 = new float[n * n * 4];
+        h0[m * 4] = a / 2;
+        h0[(n - m) * 4 + 2] = a / 2;
+        rd.TextureUpdate(cascade.H0, 0, Bytes(h0));
+        var config = new CascadeConfig { PatchSize = L, HeightScale = 1, Choppiness = 1 };
+        double[] Phases(double t)
+        {
+            cascade.Time = t;
+            long list = rd.ComputeListBegin();
+            cascade.RecordTick(list, config);
+            rd.ComputeListEnd();
+            float[] disp = Halves(rd.TextureGetData(cascade.Displacement, 0));
+            var th = new double[n];
+            for (int x = 0; x < n; x++) th[x] = Math.Atan2(-disp[x * 4], disp[x * 4 + 1]); // dy = a cos θ, dx = -a sin θ
+            return th;
+        }
+        double[] before = Phases(t0), after = Phases(t0 + dt);
+        cascade.Free();
+        double k = 2 * Math.PI * m / L, expected = Math.Sqrt(9.81 * k) * dt, sum = 0;
+        for (int x = 0; x < n; x++) sum += Math.IEEERemainder(after[x] - before[x], 2 * Math.PI);
+        double step = sum / n, error = Math.Abs(step - expected);
+        return (error < 2e-3, $"step {step:F5} rad, expected {expected:F5}, off by {error:E2}");
     }
 
     /// <summary>

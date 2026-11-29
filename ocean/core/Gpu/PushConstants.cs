@@ -8,8 +8,8 @@ public static class PushConstants
         ("suppression", PushField.Float), ("seed", PushField.UInt), ("size", PushField.Int), ("pad0", PushField.Float));
 
     public static readonly PushConstantLayout Fft = new(
-        ("size", PushField.Int), ("pass_index", PushField.Int), ("time", PushField.Float), ("patch_size", PushField.Float),
-        ("height_scale", PushField.Float), ("choppiness", PushField.Float), ("pad0", PushField.Float), ("pad1", PushField.Float));
+        ("size", PushField.Int), ("pass_index", PushField.Int), ("time_fraction", PushField.Float), ("patch_size", PushField.Float),
+        ("height_scale", PushField.Float), ("choppiness", PushField.Float), ("time_whole", PushField.Float), ("pad0", PushField.Float));
 
     public static readonly PushConstantLayout Mipmap = new(
         ("dst_size", PushField.IVec2), ("pad0", PushField.Float), ("pad1", PushField.Float));

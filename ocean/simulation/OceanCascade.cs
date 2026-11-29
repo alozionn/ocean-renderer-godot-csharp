@@ -119,7 +119,9 @@ internal sealed class OceanCascade
     void SetFftParams(byte[] push, CascadeConfig c)
     {
         var l = PushConstants.Fft;
-        l.Set(push, "time", (float)Time);
+        double whole = System.Math.Floor(Time);
+        l.Set(push, "time_whole", (float)whole);
+        l.Set(push, "time_fraction", (float)(Time - whole));
         l.Set(push, "patch_size", c.PatchSize);
         l.Set(push, "height_scale", c.HeightScale);
         l.Set(push, "choppiness", c.Choppiness);
