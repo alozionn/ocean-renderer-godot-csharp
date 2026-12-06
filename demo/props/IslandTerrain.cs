@@ -21,7 +21,7 @@ public partial class IslandTerrain : MeshInstance3D
     /// <summary>Raised after every <see cref="Generate"/>, so the ocean can take the new sea floor.</summary>
     public event System.Action Generated;
     /// <summary>The last generated ground heights in world metres, (Cells + 1)² samples, row-major along z.</summary>
-    public float[] WorldHeights { get; private set; } = System.Array.Empty<float>();
+    public float[] WorldHeights { get; private set; } = [];
     public int Samples => Cells + 1;
     /// <summary>World xz of sample (0, 0). The node is only translated, never rotated or scaled.</summary>
     public Vector2 SampleOrigin => new Vector2(GlobalPosition.X, GlobalPosition.Z) - Vector2.One * (Cells * CellSize * 0.5f);

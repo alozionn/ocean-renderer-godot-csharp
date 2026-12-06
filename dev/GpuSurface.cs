@@ -1,4 +1,3 @@
-using System;
 using Godot;
 using Vec2 = System.Numerics.Vector2;
 using Vec3 = System.Numerics.Vector3;

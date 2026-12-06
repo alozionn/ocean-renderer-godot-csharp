@@ -5,7 +5,7 @@ namespace Ocean.Tests;
 public class PlaneFitTests
 {
     // The demo boat's hull points: bow, stern, both sides forward and aft.
-    static readonly Vector2[] Hull = { new(0f, -14f), new(0f, 14f), new(-5f, -6f), new(5f, -6f), new(-5.5f, 6f), new(5.5f, 6f) };
+    static readonly Vector2[] Hull = [new(0f, -14f), new(0f, 14f), new(-5f, -6f), new(5f, -6f), new(-5.5f, 6f), new(5.5f, 6f)];
 
     static float[] Plane(Vector2[] points, float a, float b, float c) => points.Select(p => a + b * p.X + c * p.Y).ToArray();
 
@@ -46,7 +46,7 @@ public class PlaneFitTests
     [Test]
     public async Task OnePointHeavesOnly()
     {
-        var pose = PlaneFit.Fit(new[] { new Vector2(2f, 3f) }, new[] { 0.7f }, new[] { 0.1f });
+        var pose = PlaneFit.Fit([new Vector2(2f, 3f)], [0.7f], [0.1f]);
         await Assert.That(pose.Pose).IsEqualTo(new Vector3(0.7f, 0f, 0f));
         await Assert.That(pose.Rate).IsEqualTo(new Vector3(0.1f, 0f, 0f));
     }
@@ -55,7 +55,7 @@ public class PlaneFitTests
     public async Task PointsOnALineTiltOnlyAlongIt()
     {
         var points = new[] { new Vector2(0f, -5f), new Vector2(0f, 5f) }; // a thin pole along z
-        var pose = PlaneFit.Fit(points, new[] { 1f, 2f }, new float[2]);
+        var pose = PlaneFit.Fit(points, [1f, 2f], new float[2]);
         await Assert.That(pose.Heave).IsEqualTo(1.5f).Within(1e-5f);
         await Assert.That(pose.Pitch).IsEqualTo(MathF.Atan(-0.1f)).Within(1e-5f);
         await Assert.That(pose.Roll).IsEqualTo(0f).Within(1e-5f);
@@ -65,7 +65,7 @@ public class PlaneFitTests
     public async Task FootprintCollapsesWithSize()
     {
         await Assert.That(PlaneFit.Footprint(Vector2.Zero, new(1f, 1f)).Length).IsEqualTo(1);
-        await Assert.That(PlaneFit.Footprint(Vector2.Zero, new(1f, 8f))).IsEquivalentTo(new[] { new Vector2(0f, -3.2f), new Vector2(0f, 3.2f) });
+        await Assert.That(PlaneFit.Footprint(Vector2.Zero, new(1f, 8f))).IsEquivalentTo([new Vector2(0f, -3.2f), new Vector2(0f, 3.2f)]);
         await Assert.That(PlaneFit.Footprint(new(1f, 0f), new(12f, 2.4f)).Length).IsEqualTo(4);
     }
 }

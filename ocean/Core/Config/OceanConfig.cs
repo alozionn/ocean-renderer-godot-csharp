@@ -1,17 +1,14 @@
-using System;
-using System.Collections.Generic;
 using System.Text.Json;
 
 namespace Ocean;
 
 /// <summary>UI range of a config field: min, max, step, and whether the slider is exponential.</summary>
 [AttributeUsage(AttributeTargets.Property)]
-public sealed class RangeAttribute : Attribute
+public sealed class RangeAttribute(double min, double max, double step) : Attribute
 {
-    public RangeAttribute(double min, double max, double step) { Min = min; Max = max; Step = step; }
-    public double Min { get; }
-    public double Max { get; }
-    public double Step { get; }
+    public double Min { get; } = min;
+    public double Max { get; } = max;
+    public double Step { get; } = step;
     public bool Exp { get; set; }
 }
 
@@ -21,22 +18,22 @@ public sealed class SpectrumFieldAttribute : Attribute { }
 
 public sealed class OceanConfig
 {
-    public static readonly int[] Resolutions = { 256, 512, 1024 };
-    public static readonly string[] FoamTextures = { "crest", "ambientcg_001", "procedural" };
+    public static readonly int[] Resolutions = [256, 512, 1024];
+    public static readonly string[] FoamTextures = ["crest", "ambientcg_001", "procedural"];
 
     public int Resolution { get; set; } = 512;
     [Range(15, 240, 1)] public float SimulationRate { get; set; } = 60f;
     public CascadeConfig[] Cascades { get; set; } =
-    {
+    [
         new() { PatchSize = 400f, WindSpeed = 12f, WindDirection = 20f, Fetch = 200_000f, Suppression = 0.5f, HeightScale = 1.0f, Choppiness = 0.9f },
         new() { PatchSize = 73f, WindSpeed = 8f, WindDirection = 35f, Fetch = 60_000f, Suppression = 0.1f, HeightScale = 0.7f, Choppiness = 0.9f },
         new() { PatchSize = 13.7f, WindSpeed = 5f, WindDirection = 0f, Fetch = 30_000f, Suppression = 0.02f, HeightScale = 0.6f, Choppiness = 0.7f },
-    };
+    ];
     public FoamConfig Foam { get; set; } = new();
     public SprayConfig Spray { get; set; } = new();
     public string FoamTexture { get; set; } = "crest";
     /// <summary>Overrides of ocean.gdshader uniform defaults by name: numbers, "#rrggbb" or [r, g, b].</summary>
-    public Dictionary<string, JsonElement> Surface { get; set; } = new();
+    public Dictionary<string, JsonElement> Surface { get; set; } = [];
 
     /// <summary>The calm preset.</summary>
     public static OceanConfig Default => new();

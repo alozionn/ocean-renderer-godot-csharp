@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using OceanNode = Ocean.Ocean;
 
@@ -30,7 +28,7 @@ public partial class DemoRoot : Node
     public OceanNode Ocean { get; private set; }
     public SkyRig Sky { get; private set; }
     /// <summary>Every parameter set shown by the demo (ocean and demo sets), for tools.</summary>
-    public IReadOnlyList<ParameterSet> AllSets { get; private set; } = new List<ParameterSet>();
+    public IReadOnlyList<ParameterSet> AllSets { get; private set; } = [];
 
     public override void _Ready()
     {
@@ -40,7 +38,7 @@ public partial class DemoRoot : Node
         Sky.Apply(StartSky);
         GetNodeOrNull("/root/DebugMenu")?.Set("style", 1); // compact FPS readout
 
-        var oceanSets = Ocean == null ? new List<ParameterSet>() : new List<ParameterSet> { PresetsSet() }.Concat(Ocean.Parameters).ToList();
+        var oceanSets = Ocean == null ? [] : new List<ParameterSet> { PresetsSet() }.Concat(Ocean.Parameters).ToList();
         var envSets = new List<ParameterSet> { EnvironmentSet(env.Environment) };
         AllSets = oceanSets.Concat(envSets).ToList();
         GetNodeOrNull<ParameterPanel>(OceanPanelPath ?? new NodePath())?.Show(oceanSets);
@@ -65,7 +63,7 @@ public partial class DemoRoot : Node
 
         _godCamera = GetNodeOrNull<Camera3D>(CameraPath ?? new NodePath());
         _boat = GetNodeOrNull<Boat>(BoatPath ?? new NodePath());
-        if (_boat != null) _boat.Water = Ocean;
+        _boat?.Water = Ocean;
         if (_boat != null && Ocean != null) Ocean.AddBody(_boatBody);
         _boatCamera = GetNodeOrNull<BoatCamera>(BoatCameraPath ?? new NodePath());
         if (StartInBoat) SetBoatMode(true);
@@ -129,12 +127,12 @@ public partial class DemoRoot : Node
             .Select(f => f["ocean_".Length..^".json".Length]).Append("custom").ToArray();
         string selected = names.FirstOrDefault(n => Ocean.ConfigPath.EndsWith($"ocean_{n}.json")) ?? names[0];
         string Path(string name) => name == "custom" ? CustomPreset : $"{PresetDir}ocean_{name}.json";
-        return new ParameterSet("Presets", new[]
-        {
+        return new ParameterSet("Presets",
+        [
             Parameter.Enum("presets.preset", "Preset", "", 0, names, () => selected, v => selected = v),
             Parameter.Action("presets.load", "Load preset", "", 1, () => Ocean.LoadConfig(Path(selected))),
             Parameter.Action("presets.save", $"Save to {CustomPreset}", "", 2, () => Ocean.SaveConfig(CustomPreset)),
-        });
+        ]);
     }
 
     ParameterSet EnvironmentSet(Godot.Environment environment)

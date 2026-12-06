@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Godot;
 
 namespace Ocean;
@@ -20,36 +18,31 @@ public partial class Ocean : Node3D
     [Export(PropertyHint.Range, "64,512,1")] public int SurfaceRings { get; set; } = 256;
 
     /// <summary>The live config. Change it through <see cref="Apply"/> or <see cref="Parameters"/>.</summary>
-    public OceanConfig Config => _config;
+    public OceanConfig Config { get; private set; } = OceanConfig.Default;
     /// <summary>Live knobs for UIs and tools; built in _Ready.</summary>
     public IReadOnlyList<ParameterSet> Parameters => _parameters;
     public event Action ConfigChanged;
 
-    OceanConfig _config = OceanConfig.Default;
-    List<ParameterSet> _parameters = new();
+    List<ParameterSet> _parameters = [];
     double _rateClock;
     long _rateTicks;
     RenderingDevice _rd;
-    OceanPipelines _pipelines;
-    OceanCascade[] _cascades = Array.Empty<OceanCascade>();
-    bool[] _spectrumDirty = Array.Empty<bool>();
-    OceanFoamField _near, _far;
+    OceanCascade[] _cascades = [];
+    bool[] _spectrumDirty = [];
+    OceanFoamField _far;
     const int FarTickDivisor = 2;
     double _farDt;
     long _farTicks;
     TickScheduler _scheduler;
-    double _clock;
     MeshInstance3D _surface;
-    ShaderMaterial _material;
     GpuParticles3D _spray;
     ShaderMaterial _sprayMaterial;
-    SeaFloor _seaFloor;
     ShoreTextures _shore;
     string _root;
     float _sprayLevel = float.NaN;
 
     /// <summary>The ground under the water, if a terrain has set one (<see cref="SetSeaFloor"/>).</summary>
-    public SeaFloor SeaFloor => _seaFloor;
+    public SeaFloor SeaFloor { get; private set; }
 
     /// <summary>
     /// Tells the ocean what ground is under it, so waves calm in shallow water, enclosed lakes stay quiet, shore foam and
@@ -63,14 +56,14 @@ public partial class Ocean : Node3D
             ClearSeaFloor();
             return;
         }
-        _seaFloor = floor;
+        SeaFloor = floor;
         UploadSeaFloor();
     }
 
     /// <summary>Back to open deep sea everywhere.</summary>
     public void ClearSeaFloor()
     {
-        _seaFloor = null;
+        SeaFloor = null;
         UploadSeaFloor();
     }
 
@@ -79,33 +72,33 @@ public partial class Ocean : Node3D
     {
         _bodiesDirty = true;
         if (_shore == null) return;
-        _shore.SetFloor(_seaFloor);
+        _shore.SetFloor(SeaFloor);
         SetShared(SurfaceUniforms.SeaFloorRect, _shore.FloorRect);
     }
 
     /// <summary>Sets a uniform both the surface and the spray read.</summary>
     void SetShared(StringName name, Variant value)
     {
-        _material?.SetShaderParameter(name, value);
+        Material?.SetShaderParameter(name, value);
         _sprayMaterial?.SetShaderParameter(name, value);
     }
 
-    internal OceanPipelines Pipelines => _pipelines;
+    internal OceanPipelines Pipelines { get; private set; }
     internal IReadOnlyList<OceanCascade> Cascades => _cascades;
-    internal OceanFoamField NearField => _near;
-    internal double Clock => _clock;
-    internal ShaderMaterial Material => _material;
+    internal OceanFoamField NearField { get; private set; }
+    internal double Clock { get; private set; }
+    internal ShaderMaterial Material { get; private set; }
     /// <summary>Cascade ticks recorded since start, for readouts.</summary>
     internal long CascadeTicks { get; private set; }
     internal float CascadeTickRate { get; private set; }
 
-    public OceanConfig Snapshot() => _config.Clone();
+    public OceanConfig Snapshot() => Config.Clone();
 
     /// <summary>Restarts the simulation: cascade time 0, foam fields emptied on their next tick.</summary>
     internal void Restart()
     {
         foreach (var c in _cascades) c.Time = 0;
-        _near?.Reset();
+        NearField?.Reset();
         _far?.Reset();
         _spray?.Restart();
     }
@@ -115,9 +108,9 @@ public partial class Ocean : Node3D
         AddToGroup(Group);
         _root = ((Resource)GetScript()).ResourcePath.GetBaseDir() + "/";
         _surface = GetNode<MeshInstance3D>("Surface");
-        _material = (ShaderMaterial)_surface.MaterialOverride;
+        Material = (ShaderMaterial)_surface.MaterialOverride;
         BuildSurface();
-        _material.SetShaderParameter(SurfaceUniforms.Caustics, CausticTexture.Get());
+        Material.SetShaderParameter(SurfaceUniforms.Caustics, CausticTexture.Get());
         _spray = GetNodeOrNull<GpuParticles3D>("Spray");
         _sprayMaterial = _spray?.ProcessMaterial as ShaderMaterial;
         _rd = RenderingServer.GetRenderingDevice();
@@ -127,24 +120,24 @@ public partial class Ocean : Node3D
             SetProcess(false);
             return;
         }
-        _pipelines = new OceanPipelines(_rd, _root);
-        if (!_pipelines.Valid)
+        Pipelines = new OceanPipelines(_rd, _root);
+        if (!Pipelines.Valid)
         {
             SetProcess(false);
             return;
         }
-        if (!string.IsNullOrEmpty(ConfigPath)) _config = ReadConfig(ConfigPath) ?? _config;
-        _shore = new ShoreTextures(_rd, _pipelines.FoamShader);
+        if (!string.IsNullOrEmpty(ConfigPath)) Config = ReadConfig(ConfigPath) ?? Config;
+        _shore = new ShoreTextures(_rd, Pipelines.FoamShader);
         SetShared(SurfaceUniforms.SeaFloor, _shore.Floor);
         SetShared(SurfaceUniforms.BodyPages, _shore.Pages);
         SetShared(SurfaceUniforms.BodyIndex, _shore.Index);
         UploadSeaFloor();
-        _near = new OceanFoamField(_pipelines, 1024, 256f);
-        _far = new OceanFoamField(_pipelines, 1024, 2048f);
-        _scheduler = new TickScheduler(_config.Cascades.Length + 2, _config.SimulationRate);
+        NearField = new OceanFoamField(Pipelines, 1024, 256f);
+        _far = new OceanFoamField(Pipelines, 1024, 2048f);
+        _scheduler = new TickScheduler(Config.Cascades.Length + 2, Config.SimulationRate);
         BuildCascades();
         SetFoamDetail();
-        ApplySurfaceOverrides(_config.Surface.Keys);
+        ApplySurfaceOverrides(Config.Surface.Keys);
         ApplySpray();
         ConfigureWater();
         _parameters = OceanParameters.Build(this);
@@ -159,30 +152,30 @@ public partial class Ocean : Node3D
         int rings = Math.Max(SurfaceRings, OceanMesh.LinearRings + 1);
         float half = Mathf.Max(SurfaceExtent * 0.5f, 2f * OceanMesh.LinearRings * OceanMesh.SnapStep);
         _surface.Mesh = OceanMesh.Create(rings, half);
-        _material.SetShaderParameter(SurfaceUniforms.MeshSpacing, OceanMesh.SnapStep);
-        _material.SetShaderParameter(SurfaceUniforms.MeshGrowth, RingLayout.Growth(rings, OceanMesh.LinearRings, OceanMesh.SnapStep, half));
+        Material.SetShaderParameter(SurfaceUniforms.MeshSpacing, OceanMesh.SnapStep);
+        Material.SetShaderParameter(SurfaceUniforms.MeshGrowth, RingLayout.Growth(rings, OceanMesh.LinearRings, OceanMesh.SnapStep, half));
     }
 
     public override void _ExitTree()
     {
-        _near?.Free();
+        NearField?.Free();
         _shore?.Free();
         _far?.Free();
         FreeCascades();
-        _pipelines?.Free();
-        _pipelines = null;
+        Pipelines?.Free();
+        Pipelines = null;
     }
 
     public override void _Process(double delta)
     {
-        _clock += delta;
+        Clock += delta;
         var camera = GetViewport().GetCamera3D();
         var eye = camera?.GlobalPosition ?? GlobalPosition;
         Simulate(new Vector2(eye.X, eye.Z));
-        if (_clock - _rateClock >= 1.0)
+        if (Clock - _rateClock >= 1.0)
         {
-            CascadeTickRate = (float)((CascadeTicks - _rateTicks) / (_clock - _rateClock));
-            _rateClock = _clock;
+            CascadeTickRate = (float)((CascadeTicks - _rateTicks) / (Clock - _rateClock));
+            _rateClock = Clock;
             _rateTicks = CascadeTicks;
         }
         if (camera != null)
@@ -211,9 +204,9 @@ public partial class Ocean : Node3D
         var shore = _shore.Flush(); // buffer updates must happen outside the compute list
         for (int i = 0; i < _cascades.Length; i++)
         {
-            if (!_scheduler.TryTick(i, _clock, _spectrumDirty[i], out double dt)) continue;
+            if (!_scheduler.TryTick(i, Clock, _spectrumDirty[i], out double dt)) continue;
             if (list < 0) list = _rd.ComputeListBegin();
-            var c = _config.Cascades[i];
+            var c = Config.Cascades[i];
             if (_spectrumDirty[i])
             {
                 _cascades[i].RecordSpectrum(list, c);
@@ -223,24 +216,24 @@ public partial class Ocean : Node3D
             _cascades[i].RecordTick(list, c);
             CascadeTicks++;
         }
-        if (_near != null && _scheduler.TryTick(_cascades.Length, _clock, false, out double foamDt))
+        if (NearField != null && _scheduler.TryTick(_cascades.Length, Clock, false, out double foamDt))
         {
             if (list < 0) list = _rd.ComputeListBegin();
-            _near.Record(list, eye, (float)foamDt, _config, shore);
-            SetShared(SurfaceUniforms.FoamNear, _near.Texture);
-            SetShared(SurfaceUniforms.FoamNearRect, _near.Rect);
+            NearField.Record(list, eye, (float)foamDt, Config, shore);
+            SetShared(SurfaceUniforms.FoamNear, NearField.Texture);
+            SetShared(SurfaceUniforms.FoamNearRect, NearField.Rect);
         }
         // The far field only shows beyond foam_lod_start, without detail: every other tick, in its own phase slot.
-        if (_far != null && _scheduler.TryTick(_cascades.Length + 1, _clock, false, out double farDt))
+        if (_far != null && _scheduler.TryTick(_cascades.Length + 1, Clock, false, out double farDt))
         {
             _farDt += farDt;
             if (_farTicks++ % FarTickDivisor == 0)
             {
                 if (list < 0) list = _rd.ComputeListBegin();
-                _far.Record(list, eye, (float)_farDt, _config, shore);
+                _far.Record(list, eye, (float)_farDt, Config, shore);
                 _farDt = 0;
-                _material.SetShaderParameter(SurfaceUniforms.FoamFar, _far.Texture);
-                _material.SetShaderParameter(SurfaceUniforms.FoamFarRect, _far.Rect);
+                Material.SetShaderParameter(SurfaceUniforms.FoamFar, _far.Texture);
+                Material.SetShaderParameter(SurfaceUniforms.FoamFarRect, _far.Rect);
             }
         }
         if (list >= 0) _rd.ComputeListEnd();
@@ -249,19 +242,19 @@ public partial class Ocean : Node3D
     public void Apply(OceanConfig config)
     {
         var next = config.Clone();
-        var diff = OceanConfigDiff.Compare(_config, next);
-        _config = next;
-        if (_rd == null || _pipelines == null) return;
+        var diff = OceanConfigDiff.Compare(Config, next);
+        Config = next;
+        if (_rd == null || Pipelines == null) return;
         if (diff.Resolution || diff.CascadeCount)
         {
             FreeCascades();
-            _scheduler = new TickScheduler(_config.Cascades.Length + 2, _config.SimulationRate, _clock);
+            _scheduler = new TickScheduler(Config.Cascades.Length + 2, Config.SimulationRate, Clock);
             BuildCascades();
         }
         else
         {
             foreach (int i in diff.Spectra) _spectrumDirty[i] = true;
-            _scheduler.SetRate(_config.SimulationRate, _clock);
+            _scheduler.SetRate(Config.SimulationRate, Clock);
         }
         if (diff.FoamTexture) SetFoamDetail();
         ApplySurfaceOverrides(diff.Surface);
@@ -283,7 +276,7 @@ public partial class Ocean : Node3D
     {
         using var f = FileAccess.Open(path, FileAccess.ModeFlags.Write);
         if (f == null) GD.PushError($"Ocean: cannot write {path}: {FileAccess.GetOpenError()}");
-        else f.StoreString(OceanConfigJson.Serialize(_config));
+        else f.StoreString(OceanConfigJson.Serialize(Config));
     }
 
     static OceanConfig ReadConfig(string path)
@@ -303,34 +296,34 @@ public partial class Ocean : Node3D
 
     void BuildCascades()
     {
-        _cascades = new OceanCascade[_config.Cascades.Length];
+        _cascades = new OceanCascade[Config.Cascades.Length];
         _spectrumDirty = new bool[_cascades.Length];
         for (int i = 0; i < _cascades.Length; i++)
         {
-            _cascades[i] = new OceanCascade(_pipelines, i, _config.Resolution);
+            _cascades[i] = new OceanCascade(Pipelines, i, Config.Resolution);
             _spectrumDirty[i] = true;
         }
         for (int i = 0; i < Math.Min(_cascades.Length, SurfaceUniforms.Displacement.Length); i++)
         {
             SetShared(SurfaceUniforms.Displacement[i], _cascades[i].DisplacementTexture);
-            _material.SetShaderParameter(SurfaceUniforms.Slope[i], _cascades[i].SlopeTexture);
+            Material.SetShaderParameter(SurfaceUniforms.Slope[i], _cascades[i].SlopeTexture);
         }
-        _near?.Bind(_cascades);
+        NearField?.Bind(_cascades);
         _far?.Bind(_cascades);
         SetCascadeUniforms();
     }
 
     void SetFoamDetail()
     {
-        var texture = FoamDetailTexture.Load(_root, _config.FoamTexture);
-        _material.SetShaderParameter(SurfaceUniforms.FoamDetail, texture);
-        _material.SetShaderParameter(SurfaceUniforms.FoamDetailSoft, texture);
+        var texture = FoamDetailTexture.Load(_root, Config.FoamTexture);
+        Material.SetShaderParameter(SurfaceUniforms.FoamDetail, texture);
+        Material.SetShaderParameter(SurfaceUniforms.FoamDetailSoft, texture);
     }
 
     void ApplySpray()
     {
         if (_spray == null || _sprayMaterial == null) return;
-        var s = _config.Spray;
+        var s = Config.Spray;
         _spray.Emitting = s.Amount >= 1f && s.Opacity > 0f;
         int amount = Math.Max(1, (int)s.Amount);
         if (_spray.Amount != amount) _spray.Amount = amount;
@@ -348,17 +341,17 @@ public partial class Ocean : Node3D
     void FreeCascades()
     {
         foreach (var c in _cascades) c.Free();
-        _cascades = Array.Empty<OceanCascade>();
+        _cascades = [];
     }
 
     void SetCascadeUniforms()
     {
         var size = new Vector3();
-        for (int i = 0; i < Math.Min(3, _config.Cascades.Length); i++) size[i] = _config.Cascades[i].PatchSize;
+        for (int i = 0; i < Math.Min(3, Config.Cascades.Length); i++) size[i] = Config.Cascades[i].PatchSize;
         SetShared(SurfaceUniforms.PatchSizes, size);
-        _material.SetShaderParameter(SurfaceUniforms.TexelSizes, size / _config.Resolution);
-        _material.SetShaderParameter(SurfaceUniforms.StreakAngle, Mathf.DegToRad(_config.Cascades[0].WindDirection + _config.Foam.StreakAngleOffset));
-        float wind = Mathf.DegToRad(_config.Cascades[0].WindDirection);
+        Material.SetShaderParameter(SurfaceUniforms.TexelSizes, size / Config.Resolution);
+        Material.SetShaderParameter(SurfaceUniforms.StreakAngle, Mathf.DegToRad(Config.Cascades[0].WindDirection + Config.Foam.StreakAngleOffset));
+        float wind = Mathf.DegToRad(Config.Cascades[0].WindDirection);
         _sprayMaterial?.SetShaderParameter(SurfaceUniforms.WindDir, new Vector2(Mathf.Cos(wind), Mathf.Sin(wind)));
         _bodiesDirty = true; // the lee follows the swell
     }
@@ -368,20 +361,20 @@ public partial class Ocean : Node3D
     {
         foreach (var name in names)
         {
-            if (!_config.Surface.TryGetValue(name, out var value))
-                _material.SetShaderParameter(name, RenderingServer.ShaderGetParameterDefault(_material.Shader.GetRid(), name));
+            if (!Config.Surface.TryGetValue(name, out var value))
+                Material.SetShaderParameter(name, RenderingServer.ShaderGetParameterDefault(Material.Shader.GetRid(), name));
             else if (OceanConfigJson.TryNumber(value, out float f))
-                _material.SetShaderParameter(name, f);
+                Material.SetShaderParameter(name, f);
             else if (OceanConfigJson.TryBool(value, out bool on))
-                _material.SetShaderParameter(name, on);
+                Material.SetShaderParameter(name, on);
             else if (OceanConfigJson.TryColor(value, out var c))
-                _material.SetShaderParameter(name, new Color(c.X, c.Y, c.Z));
+                Material.SetShaderParameter(name, new Color(c.X, c.Y, c.Z));
         }
         if (_sprayMaterial == null) return;
         foreach (var name in SurfaceUniforms.ShoreShared)
         {
-            var v = _material.GetShaderParameter(name);
-            _sprayMaterial.SetShaderParameter(name, v.VariantType != Variant.Type.Nil ? v : RenderingServer.ShaderGetParameterDefault(_material.Shader.GetRid(), name));
+            var v = Material.GetShaderParameter(name);
+            _sprayMaterial.SetShaderParameter(name, v.VariantType != Variant.Type.Nil ? v : RenderingServer.ShaderGetParameterDefault(Material.Shader.GetRid(), name));
         }
     }
 }

@@ -37,7 +37,7 @@ public class ParameterTests
     public async Task RefreshRaisesOnlyWhenTheSourceChanged()
     {
         string sky = "a";
-        var p = Parameter.Enum("sky", "Sky", "", 0, new[] { "a", "b" }, () => sky, v => sky = v);
+        var p = Parameter.Enum("sky", "Sky", "", 0, ["a", "b"], () => sky, v => sky = v);
         int raised = 0;
         p.Changed += () => raised++;
         p.Refresh();

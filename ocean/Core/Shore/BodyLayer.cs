@@ -1,6 +1,4 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 
 namespace Ocean;
@@ -108,7 +106,7 @@ public sealed class BodyLayer
                 int cell = z * width + x;
                 if (index[cell] == 0)
                 {
-                    pageBodies.Add(new List<int>());
+                    pageBodies.Add([]);
                     pageCells.Add(cell);
                     index[cell] = pageBodies.Count;
                 }

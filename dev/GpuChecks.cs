@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using Godot;
 using OceanNode = Ocean.Ocean;
 using Vec2 = System.Numerics.Vector2;
@@ -153,8 +150,8 @@ internal static class GpuChecks
             cascades[i].RecordTick(list, config.Cascades[i]);
             rd.ComputeListEnd();
         }
-        float[] patches = { config.Cascades[0].PatchSize, config.Cascades[1].PatchSize };
-        GpuSurface[] gpuSea = { new(rd, cascades.AsSpan(0, 1), patches), new(rd, cascades, patches) }; // swell; swell + chop
+        float[] patches = [config.Cascades[0].PatchSize, config.Cascades[1].PatchSize];
+        GpuSurface[] gpuSea = [new(rd, cascades.AsSpan(0, 1), patches), new(rd, cascades, patches)]; // swell; swell + chop
         foreach (var c in cascades) c.Free();
 
         var rng = new Random(9);
@@ -198,8 +195,8 @@ internal static class GpuChecks
         var hulls = new WaveSample[hullXz.Length];
         foreach (var (name, sea, rows) in new[]
         {
-            ("swell", 1, new[] { new[] { swell }, new[] { swell / 4 }, new[] { swell / 2 }, new[] { 2 * swell } }),
-            ("swell + chop", 2, new[] { new[] { swell, chop }, new[] { swell, 0 } }),
+            ("swell", 1, new[] { new[] { swell }, [swell / 4], [swell / 2], [2 * swell] }),
+            ("swell + chop", 2, [[swell, chop], [swell, 0]]),
         })
         {
             var gpu = xzs.Select(gpuSea[sea - 1].Height).ToArray();
@@ -248,7 +245,7 @@ internal static class GpuChecks
         int total = 0;
         for (int m = 0; m < mips; m++) total += (n >> m) * (n >> m) * 4;
         // The shader downsamples a cascade's three chains at once: one texture each, each holding its own constant.
-        var constants = new[] { new[] { 0.25f, -0.5f, 0.75f, 1.0f }, new[] { -1.0f, 0.5f, 0.125f, 2.0f }, new[] { 0.0f, 1.5f, -0.25f, 0.5f } };
+        var constants = new[] { new[] { 0.25f, -0.5f, 0.75f, 1.0f }, [-1.0f, 0.5f, 0.125f, 2.0f], [0.0f, 1.5f, -0.25f, 0.5f] };
         var tex = new Rid[3];
         var views = new List<Rid>[3];
         for (int t = 0; t < 3; t++)
@@ -258,7 +255,7 @@ internal static class GpuChecks
             var data = new float[total]; // the update covers every level: the constant in level 0, zeros below
             for (int i = 0; i < n * n * 4; i++) data[i] = constants[t][i % 4];
             rd.TextureUpdate(tex[t], 0, HalfBytes(data));
-            views[t] = new List<Rid>();
+            views[t] = [];
             for (int m = 0; m < mips; m++) views[t].Add(RdResources.MipView(rd, tex[t], m));
         }
         var sets = new List<Rid>();

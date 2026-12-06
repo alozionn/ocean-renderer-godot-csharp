@@ -1,6 +1,4 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 
 namespace Ocean;
@@ -37,9 +35,9 @@ public sealed class WaveSampler
     {
         public CascadeConfig Spectrum = new();
         public int Resolution, Count;
-        public Wave[] Waves = Array.Empty<Wave>();
+        public Wave[] Waves = [];
         public float CapturedEnergy;
-        public Block[] Blocks = Array.Empty<Block>();
+        public Block[] Blocks = [];
         public double Time = double.NaN;
         public float PatchSize;
         /// <summary>The shader samples the texture at grid / patch size, so texel i (the FFT at i * size / N) shows at its centre.</summary>
@@ -47,7 +45,7 @@ public sealed class WaveSampler
     }
 
     static readonly int Lanes = Vector<float>.Count;
-    Cascade[] _cascades = Array.Empty<Cascade>();
+    Cascade[] _cascades = [];
 
     /// <summary>Newton steps that undo the choppy displacement (0: the height at the undisplaced point).</summary>
     public int Iterations { get; set; } = 2;
@@ -178,7 +176,7 @@ public sealed class WaveSampler
                 var w = waves[b * Lanes + l];
                 float k = MathF.Sqrt(w.Kx * w.Kx + w.Kz * w.Kz);
                 float ah = w.Amplitude * height, ax = w.Amplitude * chop * w.Kx / k, az = w.Amplitude * chop * w.Kz / k;
-                float[] v = { w.Kx, w.Kz, ah, ax, az, ah * w.Kx, ah * w.Kz, ax * w.Kx, ax * w.Kz, az * w.Kz, ah * w.Omega, ax * w.Omega, az * w.Omega };
+                float[] v = [w.Kx, w.Kz, ah, ax, az, ah * w.Kx, ah * w.Kz, ax * w.Kx, ax * w.Kz, az * w.Kz, ah * w.Omega, ax * w.Omega, az * w.Omega];
                 for (int i = 0; i < v.Length; i++) f[i * Lanes + l] = v[i];
             }
             Vector<float> V(int i) => new(f, i * Lanes);

@@ -1,6 +1,4 @@
-using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 
 namespace Ocean;
 
@@ -9,7 +7,7 @@ public enum PushField { Float, Int, UInt, Vec2, IVec2, Vec4 }
 /// <summary>std430 push-constant block layout with offsets by field name. Blocks must be padded to a multiple of 16 bytes.</summary>
 public sealed class PushConstantLayout
 {
-    readonly Dictionary<string, int> _offsets = new();
+    readonly Dictionary<string, int> _offsets = [];
     public IReadOnlyList<(string Name, PushField Type, int Offset)> Fields { get; }
     public int Size { get; }
 

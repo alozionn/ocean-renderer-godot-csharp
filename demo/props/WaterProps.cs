@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using Godot;
-using Floater = Ocean.Floater;
 using OceanNode = Ocean.Ocean;
 
 namespace Ocean;
@@ -12,7 +10,7 @@ namespace Ocean;
 /// </summary>
 public partial class WaterProps : Node3D
 {
-    public List<WaterBody> Bodies { get; } = new();
+    public List<WaterBody> Bodies { get; } = [];
     /// <summary>The water the floating props ride on; null: the first ocean in the tree.</summary>
     public OceanNode Water { get; set; }
 
@@ -40,7 +38,7 @@ public partial class WaterProps : Node3D
         var along = new Vector2(Mathf.Cos(heading), -Mathf.Sin(heading));
         var across = new Vector2(-along.Y, along.X);
         // It slides on its piles: heave only, from one point at its centre.
-        Float(new BoxMesh { Size = new Vector3(12f, 0.9f, 2.4f) }, deck, pontoon, heading, -0.05f, new[] { Vector2.Zero });
+        Float(new BoxMesh { Size = new Vector3(12f, 0.9f, 2.4f) }, deck, pontoon, heading, -0.05f, [Vector2.Zero]);
         var float_ = WaterBody.Box(new(pontoon.X, pontoon.Y), heading, 12f, 2.4f, top: 0.4f, rounding: 0.2f);
         float_.Draft = 0.5f;
         Bodies.Add(float_);

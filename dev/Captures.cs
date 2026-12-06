@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Godot;
 
 namespace Ocean;
@@ -11,23 +9,23 @@ internal static class Captures
 
     public static readonly Dictionary<string, float[]> Poses = new()
     {
-        ["hero"] = new[] { 0f, 12, 0, -14, 0 },
-        ["high_sun"] = new[] { 0f, 150, 0, -30, 0 },
-        ["high_side"] = new[] { 0f, 150, 0, -30, 70 },
-        ["low_sun"] = new[] { 0f, 15, 0, -10, 0 },
-        ["mid_close"] = new[] { 0f, 40, 0, -25, 15 },
-        ["low_away"] = new[] { 0f, 15, 0, -10, 180 },
-        ["top_down"] = new[] { 0f, 250, 0, -60, 30 },
-        ["close"] = new[] { 0f, 4, 0, -30, 20 },
-        ["close_down"] = new[] { 0f, 7, 0, -62, 40 },
-        ["shore"] = new[] { 120f, 14, -300, -12, -20 },
-        ["overview"] = new[] { 0f, 52, -40, -33, -24 }, // the demo's default camera
-        ["coast"] = new[] { 150f, 120, -230, -31.5f, -12.8f }, // the south coast from above: shore foam
-        ["windward"] = new[] { 610f, 30, -600, -35, 90 }, // the east coast, facing the swell: more breaking
-        ["lee_coast"] = new[] { -175f, 30, -700, -35, -90 }, // the west coast, in the lee: less
-        ["beach"] = new[] { 185f, 5, -345, -14, 0 }, // low over the south beach: breaking at the waterline
-        ["props"] = new[] { 150f, 25, -290, -28, 12.5f }, // sea stack, submerged boulder, pontoon on piles
-        ["moored"] = new[] { 85f, 18, -115, -22.7f, 35.5f }, // the demo boat lying still
+        ["hero"] = [0f, 12, 0, -14, 0],
+        ["high_sun"] = [0f, 150, 0, -30, 0],
+        ["high_side"] = [0f, 150, 0, -30, 70],
+        ["low_sun"] = [0f, 15, 0, -10, 0],
+        ["mid_close"] = [0f, 40, 0, -25, 15],
+        ["low_away"] = [0f, 15, 0, -10, 180],
+        ["top_down"] = [0f, 250, 0, -60, 30],
+        ["close"] = [0f, 4, 0, -30, 20],
+        ["close_down"] = [0f, 7, 0, -62, 40],
+        ["shore"] = [120f, 14, -300, -12, -20],
+        ["overview"] = [0f, 52, -40, -33, -24], // the demo's default camera
+        ["coast"] = [150f, 120, -230, -31.5f, -12.8f], // the south coast from above: shore foam
+        ["windward"] = [610f, 30, -600, -35, 90], // the east coast, facing the swell: more breaking
+        ["lee_coast"] = [-175f, 30, -700, -35, -90], // the west coast, in the lee: less
+        ["beach"] = [185f, 5, -345, -14, 0], // low over the south beach: breaking at the waterline
+        ["props"] = [150f, 25, -290, -28, 12.5f], // sea stack, submerged boulder, pontoon on piles
+        ["moored"] = [85f, 18, -115, -22.7f, 35.5f], // the demo boat lying still
     };
 
     public static void Place(Camera3D camera, float[] pose)

@@ -1,5 +1,4 @@
 #nullable disable
-using System;
 using System.Numerics;
 
 namespace Ocean;
@@ -87,13 +86,13 @@ public static class PlaneFit
     public static Vector2[] Footprint(Vector2 centre, Vector2 size, float smallest = 1.5f)
     {
         float hx = size.X > smallest ? 0.4f * size.X : 0f, hz = size.Y > smallest ? 0.4f * size.Y : 0f;
-        if (hx == 0f && hz == 0f) return new[] { centre };
-        if (hx == 0f) return new[] { centre + new Vector2(0f, -hz), centre + new Vector2(0f, hz) };
-        if (hz == 0f) return new[] { centre + new Vector2(-hx, 0f), centre + new Vector2(hx, 0f) };
-        return new[]
-        {
+        if (hx == 0f && hz == 0f) return [centre];
+        if (hx == 0f) return [centre + new Vector2(0f, -hz), centre + new Vector2(0f, hz)];
+        if (hz == 0f) return [centre + new Vector2(-hx, 0f), centre + new Vector2(hx, 0f)];
+        return
+        [
             centre + new Vector2(-hx, -hz), centre + new Vector2(hx, -hz),
             centre + new Vector2(-hx, hz), centre + new Vector2(hx, hz),
-        };
+        ];
     }
 }

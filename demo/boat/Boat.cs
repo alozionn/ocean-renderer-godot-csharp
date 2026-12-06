@@ -1,4 +1,3 @@
-using System;
 using Godot;
 
 namespace Ocean;
@@ -20,7 +19,7 @@ public partial class Boat : Floater
 
     // Hull points in boat space (bow at −z): bow, stern, both sides forward and aft. The Kenney hull at x2.5 is
     // 12 m wide and 33 m long; the points sit just inside the waterline.
-    static readonly System.Numerics.Vector2[] Hull = { new(0f, -14f), new(0f, 14f), new(-5f, -6f), new(5f, -6f), new(-5.5f, 6f), new(5.5f, 6f) };
+    static readonly System.Numerics.Vector2[] Hull = [new(0f, -14f), new(0f, 14f), new(-5f, -6f), new(5f, -6f), new(-5.5f, 6f), new(5.5f, 6f)];
     public static ReadOnlySpan<System.Numerics.Vector2> HullPoints => Hull;
 
     public override void _Ready()

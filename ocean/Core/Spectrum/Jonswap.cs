@@ -1,5 +1,3 @@
-using System;
-
 namespace Ocean;
 
 /// <summary>JONSWAP spectrum with Donelan-Banner directional spreading (double precision CPU reference).</summary>

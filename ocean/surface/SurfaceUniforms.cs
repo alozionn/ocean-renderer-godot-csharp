@@ -8,8 +8,8 @@ namespace Ocean;
 /// </summary>
 internal static class SurfaceUniforms
 {
-    public static readonly StringName[] Displacement = { "displacement_0", "displacement_1", "displacement_2" };
-    public static readonly StringName[] Slope = { "slope_0", "slope_1", "slope_2" };
+    public static readonly StringName[] Displacement = ["displacement_0", "displacement_1", "displacement_2"];
+    public static readonly StringName[] Slope = ["slope_0", "slope_1", "slope_2"];
     public static readonly StringName PatchSizes = "patch_sizes";
     public static readonly StringName TexelSizes = "texel_sizes";
     public static readonly StringName MeshSpacing = "mesh_spacing";
@@ -44,8 +44,8 @@ internal static class SurfaceUniforms
 
     /// <summary>Surface "shore" uniforms the spray also reads; copied from the surface material whenever they change.</summary>
     public static readonly StringName[] ShoreShared =
-    {
+    [
         "shallow_swell_depth", "shallow_chop_depth", "shallow_ripple_depth", "lake_waves", "shore_waves", "shore_waves_land",
         "breaking_ratio",
-    };
+    ];
 }

@@ -96,7 +96,7 @@ public class WaveSamplerTests
         var dxz = Inverse2D(hxz, n);
 
         var sampler = new WaveSampler { Iterations = 0 };
-        sampler.Configure(config, new[] { n * n });
+        sampler.Configure(config, [n * n]);
         sampler.SetTime(t);
         await Assert.That(sampler.Count(0)).IsEqualTo((n - 1) * (n - 1) - 1);
         double worstY = 0, peak = 0;
@@ -151,7 +151,7 @@ public class WaveSamplerTests
         const double t = 0.37;
         float k = 2 * MathF.PI * 4 / patch, w = MathF.Sqrt(9.81f * k);
         var sampler = new WaveSampler { Iterations = 4 };
-        sampler.Use(0, new[] { new Wave(k, 0, w, a, 0.3) }, patch, height, chop);
+        sampler.Use(0, [new Wave(k, 0, w, a, 0.3)], patch, height, chop);
         sampler.SetTime(t);
         double worstH = 0, worstN = 0, worstV = 0;
         for (int i = 0; i < 200; i++)
@@ -180,7 +180,7 @@ public class WaveSamplerTests
         var config = Breeze();
         var s = config.Cascades[0];
         var sampler = new WaveSampler { Iterations = 3 };
-        sampler.Configure(config, new[] { 48 });
+        sampler.Configure(config, [48]);
         const double t = 123.4;
         sampler.SetTime(t);
         var waves = sampler.Waves(0);
@@ -236,7 +236,7 @@ public class WaveSamplerTests
     {
         var calm = new ShoreCalm(16f, 5f, 0.6f, 0.15f);
         static float Smoothstep(float e1, float x) => Math.Clamp(x / e1, 0, 1) * Math.Clamp(x / e1, 0, 1) * (3 - 2 * Math.Clamp(x / e1, 0, 1));
-        float[] full = { 16f, 5f, 0.6f };
+        float[] full = [16f, 5f, 0.6f];
         foreach (float depth in new[] { -2f, 0f, 0.3f, 2f, 4f, 8f, 15.9f, 40f })
             foreach (float open in new[] { 0f, 0.4f, 1f })
                 for (int c = 0; c < 3; c++)
@@ -252,7 +252,7 @@ public class WaveSamplerTests
     public async Task SeaFloorLookupIsBilinearAndDeepOutside()
     {
         // 3 x 2 samples, 10 m cells, origin (100, 50): depths 2, 4, 6 / 12, 14, 16.
-        var floor = SeaFloor.FromHeights(new[] { -2f, -4f, -6f, -12f, -14f, -16f }, 3, 2, 10f, new Vector2(100, 50));
+        var floor = SeaFloor.FromHeights([-2f, -4f, -6f, -12f, -14f, -16f], 3, 2, 10f, new Vector2(100, 50));
         await Assert.That(ShoreCalm.Lookup(floor, new Vector2(110, 50)).Depth).IsEqualTo(4f).Within(1e-5f);
         await Assert.That(ShoreCalm.Lookup(floor, new Vector2(115, 55)).Depth).IsEqualTo(10f).Within(1e-5f);
         await Assert.That(ShoreCalm.Lookup(floor, new Vector2(97, 50)).Depth).IsEqualTo(2f).Within(1e-5f); // clamped edge half cell
@@ -265,15 +265,15 @@ public class WaveSamplerTests
     {
         var config = Breeze();
         var deep = new WaveSampler { Iterations = 0 };
-        deep.Configure(config, new[] { 24, 8 });
+        deep.Configure(config, [24, 8]);
         deep.SetTime(50);
         // Uniform 4 m deep open water: swell keeps smoothstep(0, 6, 4), chop smoothstep(0, 5, 4).
         var heights = Enumerable.Repeat(-4f, 16 * 16).ToArray();
         var shallow = new WaveSampler { Iterations = 0, Floor = SeaFloor.FromHeights(heights, 16, 16, 100f, new Vector2(-800, -800)) };
-        shallow.Configure(config, new[] { 24, 8 });
+        shallow.Configure(config, [24, 8]);
         shallow.SetTime(50);
         var swellOnly = new WaveSampler { Iterations = 0 };
-        swellOnly.Configure(config, new[] { 24 });
+        swellOnly.Configure(config, [24]);
         swellOnly.SetTime(50);
         float a0 = ShoreCalm.Default.Factor((4f, 1f), 0), a1 = ShoreCalm.Default.Factor((4f, 1f), 1);
         var rng = new Random(2);
@@ -292,7 +292,7 @@ public class WaveSamplerTests
     public async Task FiftyBoatsAreCheap(int swell, int chop, double budgetMs)
     {
         var sampler = new WaveSampler();
-        sampler.Configure(Breeze(), new[] { swell, chop });
+        sampler.Configure(Breeze(), [swell, chop]);
         var rng = new Random(4);
         var points = Enumerable.Range(0, 300).Select(_ => new Vector2(Uniform(rng, -2000, 2000), Uniform(rng, -2000, 2000))).ToArray();
         var result = new WaveSample[points.Length];

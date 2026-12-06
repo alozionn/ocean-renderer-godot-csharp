@@ -1,6 +1,4 @@
 #nullable disable
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 
 namespace Ocean;
@@ -45,7 +43,7 @@ public sealed class Parameter
     public double Max { get; private init; }
     public double Step { get; private init; }
     public bool Exp { get; private init; }
-    public IReadOnlyList<string> Options { get; private init; } = Array.Empty<string>();
+    public IReadOnlyList<string> Options { get; private init; } = [];
 
     public event Action Changed;
 
@@ -125,14 +123,8 @@ public sealed class Parameter
 }
 
 /// <summary>A titled, ordered list of parameters. Nothing else.</summary>
-public sealed class ParameterSet
+public sealed class ParameterSet(string title, IReadOnlyList<Parameter> parameters)
 {
-    public ParameterSet(string title, IReadOnlyList<Parameter> parameters)
-    {
-        Title = title;
-        Parameters = parameters;
-    }
-
-    public string Title { get; }
-    public IReadOnlyList<Parameter> Parameters { get; }
+    public string Title { get; } = title;
+    public IReadOnlyList<Parameter> Parameters { get; } = parameters;
 }

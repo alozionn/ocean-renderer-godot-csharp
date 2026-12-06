@@ -63,11 +63,11 @@ public class ConfigTests
         b.Cascades[2].HeightScale = 0.3f; // not a spectrum field
         b.Foam.Gain = 7;
         var diff = OceanConfigDiff.Compare(a, b);
-        await Assert.That(diff.Spectra).IsEquivalentTo(new[] { 1 });
+        await Assert.That(diff.Spectra).IsEquivalentTo([1]);
         await Assert.That(diff.Resolution).IsFalse();
 
         b.Resolution = 1024;
-        await Assert.That(OceanConfigDiff.Compare(a, b).Spectra).IsEquivalentTo(new[] { 0, 1, 2 });
+        await Assert.That(OceanConfigDiff.Compare(a, b).Spectra).IsEquivalentTo([0, 1, 2]);
     }
 
     [Test]
@@ -78,6 +78,6 @@ public class ConfigTests
         var b = a.Clone();
         b.Surface.Remove("x");
         b.Surface["y"] = OceanConfigJson.Number(2);
-        await Assert.That(OceanConfigDiff.Compare(a, b).Surface).IsEquivalentTo(new[] { "x", "y" });
+        await Assert.That(OceanConfigDiff.Compare(a, b).Surface).IsEquivalentTo(["x", "y"]);
     }
 }

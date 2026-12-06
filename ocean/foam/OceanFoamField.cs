@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Godot;
 
 namespace Ocean;
@@ -13,7 +12,7 @@ internal sealed class OceanFoamField
     readonly OceanPipelines _p;
     readonly Rid[] _tex = new Rid[2];
     readonly Rid[] _sets = new Rid[2];
-    readonly Texture2Drd[] _textures = { new(), new() };
+    readonly Texture2Drd[] _textures = [new(), new()];
     readonly byte[] _push = PushConstants.FoamField.CreateBuffer();
     Rid _historySampler, _partialsSampler;
     (int X, int Z) _originTexel;

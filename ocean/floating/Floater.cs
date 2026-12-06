@@ -1,4 +1,3 @@
-using System;
 using Godot;
 using Vec2 = System.Numerics.Vector2;
 
@@ -17,7 +16,7 @@ public partial class Floater : Node3D
     /// <summary>How firmly it follows the water (rad/s): lower rides over short waves, higher clings to them.</summary>
     [Export] public float FloatFrequency { get; set; } = 3f;
     /// <summary>Sample points in its own frame (x to starboard, z aft; bow at −z). Empty: the meshes' footprint.</summary>
-    [Export] public Vector2[] Points { get; set; } = Array.Empty<Vector2>();
+    [Export] public Vector2[] Points { get; set; } = [];
 
     /// <summary>Ride the waves; off, it eases back to level at sea level.</summary>
     public bool Floating { get; set; } = true;
@@ -26,10 +25,10 @@ public partial class Floater : Node3D
     /// <summary>The ocean to float on; null: the first ocean in the tree, found on the next frame.</summary>
     public Ocean Water { get; set; }
 
-    Vec2[] _points = Array.Empty<Vec2>();
-    Vector3[] _world = Array.Empty<Vector3>();
-    WaterSample[] _water = Array.Empty<WaterSample>();
-    float[] _heights = Array.Empty<float>(), _rises = Array.Empty<float>();
+    Vec2[] _points = [];
+    Vector3[] _world = [];
+    WaterSample[] _water = [];
+    float[] _heights = [], _rises = [];
     Vector3 _pose, _poseRate; // heave (m), pitch, roll (rad), and their rates
     Vector3 _last;
 
@@ -128,7 +127,7 @@ public partial class Floater : Node3D
             var b = toLocal * v.GlobalTransform * v.GetAabb();
             box = box is { } a ? a.Merge(b) : b;
         }
-        if (box is not { } f) return new[] { Vec2.Zero };
+        if (box is not { } f) return [Vec2.Zero];
         var centre = f.GetCenter();
         return PlaneFit.Footprint(new Vec2(centre.X, centre.Z), new Vec2(f.Size.X, f.Size.Z));
     }

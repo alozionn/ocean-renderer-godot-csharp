@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Godot;
 
 namespace Ocean;
@@ -11,8 +8,7 @@ namespace Ocean;
 // swell direction changed; the terrain's sea floor is sampled, never rebuilt.
 public partial class Ocean
 {
-    readonly List<WaterBody> _bodies = new();
-    BodyLayer _bodyLayer;
+    readonly List<WaterBody> _bodies = [];
     bool _bodiesDirty;
     int _bodySignature;
     Task<BodyLayer> _fold;
@@ -20,7 +16,7 @@ public partial class Ocean
     /// <summary>Everything registered with <see cref="AddBody"/>: rocks, posts, pontoons, hulls.</summary>
     public IReadOnlyList<WaterBody> Bodies => _bodies;
     /// <summary>The stationary bodies folded over the sea floor, as the shader reads them (null: none).</summary>
-    public BodyLayer BodyLayer => _bodyLayer;
+    public BodyLayer BodyLayer { get; private set; }
     /// <summary>No refold due or running: <see cref="BodyLayer"/> matches the registered bodies.</summary>
     internal bool BodiesFolded => !_bodiesDirty && _fold == null;
 
@@ -69,7 +65,7 @@ public partial class Ocean
         int signature = BodySignature(wave);
         if (signature == _bodySignature) return;
         _bodySignature = signature;
-        var floor = _seaFloor;
+        var floor = SeaFloor;
         var stationary = new List<WaterBody>();
         foreach (var b in _bodies)
             if (b.Stationary) stationary.Add(b.Clone());
@@ -80,10 +76,10 @@ public partial class Ocean
     /// <summary>Hands a finished fold to the water sampler and the GPU.</summary>
     void UseBodyLayer(BodyLayer layer)
     {
-        _bodyLayer = layer;
-        _waves.Bodies = _bodyLayer;
+        BodyLayer = layer;
+        WaterSampler.Bodies = BodyLayer;
         if (_shore == null) return;
-        _shore.SetBodies(_bodyLayer);
+        _shore.SetBodies(BodyLayer);
         SetShared(SurfaceUniforms.BodySamples, _shore.BodySamples);
         SetShared(SurfaceUniforms.BodyRect, _shore.BodyRect);
     }
@@ -94,7 +90,7 @@ public partial class Ocean
     /// </summary>
     Vector2 WaveDirection()
     {
-        float wind = _config.Cascades.Length > 0 ? Mathf.DegToRad(_config.Cascades[0].WindDirection) : 0f;
+        float wind = Config.Cascades.Length > 0 ? Mathf.DegToRad(Config.Cascades[0].WindDirection) : 0f;
         return -new Vector2(Mathf.Cos(wind), Mathf.Sin(wind));
     }
 
@@ -103,7 +99,7 @@ public partial class Ocean
     {
         var h = new HashCode();
         h.Add(wave);
-        h.Add(_seaFloor);
+        h.Add(SeaFloor);
         foreach (var b in _bodies)
         {
             if (!b.Stationary) continue;

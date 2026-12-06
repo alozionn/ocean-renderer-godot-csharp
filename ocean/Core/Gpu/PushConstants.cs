@@ -23,7 +23,7 @@ public static class PushConstants
 
     /// <summary>Shader file name to layout, for the layout test.</summary>
     public static readonly (string File, PushConstantLayout Layout)[] ByShader =
-    {
+    [
         ("spectrum.glsl", Spectrum), ("fft.glsl", Fft), ("mipmap.glsl", Mipmap), ("foam_field.glsl", FoamField),
-    };
+    ];
 }

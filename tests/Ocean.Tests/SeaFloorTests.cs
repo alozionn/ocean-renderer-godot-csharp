@@ -41,7 +41,7 @@ public class SeaFloorTests
     [Test]
     public async Task DepthIsSeaLevelMinusGround()
     {
-        var floor = SeaFloor.FromHeights(new[] { -4f, 1f, 0.5f, -0.25f }, 2, 2, 1f, Vector2.Zero, seaLevel: 0.5f);
+        var floor = SeaFloor.FromHeights([-4f, 1f, 0.5f, -0.25f], 2, 2, 1f, Vector2.Zero, seaLevel: 0.5f);
         await Assert.That(floor.WaterDepth[0]).IsEqualTo(4.5f);
         await Assert.That(floor.WaterDepth[1]).IsEqualTo(-0.5f);
         await Assert.That(floor.WaterDepth[2]).IsEqualTo(0f);

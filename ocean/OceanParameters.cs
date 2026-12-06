@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Reflection;
 using Godot;
 using Vector3N = System.Numerics.Vector3;
@@ -15,15 +12,15 @@ internal static class OceanParameters
     {
         var sets = new List<ParameterSet>
         {
-            new("Ocean", new[]
-            {
+            new("Ocean",
+            [
                 Parameter.Enum("ocean.resolution", "Resolution", "", 0, OceanConfig.Resolutions.Select(r => r.ToString(CultureInfo.InvariantCulture)).ToArray(),
                     () => ocean.Config.Resolution.ToString(CultureInfo.InvariantCulture), v => Edit(ocean, c => c.Resolution = int.Parse(v, CultureInfo.InvariantCulture))),
                 Float(ocean, typeof(OceanConfig), nameof(OceanConfig.SimulationRate), "ocean.simulationRate", "", 1, ApplyMode.Live,
                     c => c.SimulationRate, (c, v) => c.SimulationRate = v),
                 Parameter.Readout("ocean.tickRate", "Tick rate", "", 2, () => $"{ocean.Config.SimulationRate:F0} Hz"),
                 Parameter.Readout("ocean.cascadeTicks", "Cascade ticks / s", "", 3, () => $"{ocean.CascadeTickRate:F0}"),
-            }),
+            ]),
         };
         for (int i = 0; i < ocean.Config.Cascades.Length; i++) sets.Add(CascadeSet(ocean, i));
         sets.Add(FoamSet(ocean));
@@ -100,8 +97,8 @@ internal static class OceanParameters
             var s = ocean.WaterSampler;
             return cascade < s.CascadeCount ? $"{s.Count(cascade)} waves, {s.CapturedEnergy(cascade) * 100f:F0} % of the energy" : "-";
         }
-        return new ParameterSet("Water sampling", new[]
-        {
+        return new ParameterSet("Water sampling",
+        [
             Parameter.Int("water.swellWaves", "Swell waves", "", 0, () => ocean.SampledSwellWaves, v => ocean.SampledSwellWaves = v,
                 0, 1024, ApplyMode.OnRelease),
             Parameter.Int("water.chopWaves", "Chop waves", "", 1, () => ocean.SampledChopWaves, v => ocean.SampledChopWaves = v,
@@ -110,7 +107,7 @@ internal static class OceanParameters
             Parameter.Readout("water.chopEnergy", "Chop", "", 3, () => Energy(1)),
             Parameter.Readout("water.lastQuery", "Last query", "", 4, () =>
                 ocean.LastWaterQuery.Points == 0 ? "none yet" : $"{ocean.LastWaterQuery.Points} points, {ocean.LastWaterQuery.Milliseconds:F3} ms"),
-        });
+        ]);
     }
 
     /// <summary>One parameter per hinted uniform of ocean.gdshader, grouped by its group_uniforms.</summary>

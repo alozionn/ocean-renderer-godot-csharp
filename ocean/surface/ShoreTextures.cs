@@ -1,4 +1,3 @@
-using System;
 using Godot;
 
 namespace Ocean;
@@ -121,13 +120,13 @@ internal sealed class ShoreTextures
             if (_set.IsValid && _rd.UniformSetIsValid(_set)) _rd.FreeRid(_set);
             var buffer = new RDUniform { UniformType = RenderingDevice.UniformType.UniformBuffer, Binding = 3 };
             buffer.AddId(_buffer);
-            _set = _rd.UniformSetCreate(new Godot.Collections.Array<RDUniform>
-            {
+            _set = _rd.UniformSetCreate(
+            [
                 RdResources.Sampled2D(0, _sampler, _floor),
                 RdResources.Sampled2D(1, _sampler, _pages),
                 RdResources.Sampled2D(2, _nearest, _index),
                 buffer,
-            }, _shader, 1);
+            ], _shader, 1);
             _setDirty = false;
         }
         return _set;
@@ -143,7 +142,7 @@ internal sealed class ShoreTextures
             TextureType = RenderingDevice.TextureType.Type2D,
             UsageBits = RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanUpdateBit,
         };
-        return _rd.TextureCreate(fmt, new RDTextureView(), new Godot.Collections.Array<byte[]> { bytes });
+        return _rd.TextureCreate(fmt, new RDTextureView(), [bytes]);
     }
 
     void Replace(ref Rid current, Texture2Drd wrapper, Rid next)

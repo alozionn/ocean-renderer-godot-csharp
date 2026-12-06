@@ -1,5 +1,3 @@
-using System;
-
 namespace Ocean;
 
 /// <summary>CPU side of the foam field: texel snapping, the camera shift, diffusion coefficients and a reference update.</summary>
