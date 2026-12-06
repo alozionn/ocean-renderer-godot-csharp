@@ -44,4 +44,5 @@ tools/check.ps1                                                   # fix, build, 
 
 `<godot>` is the path in `local.settings.json`. All dev flags are in `dev/README.md`. Deviations from the godot layer:
 there is no save and one scene, so no `--fresh`/`--slot` and no `--tour`; `--selftest` and the capture poses are this
-repo's agent checks. Dev flags use `--name=value`.
+repo's agent checks. Dev flags use `--name=value`. A local, gitignored `override.cfg` (Godot's per-machine override of
+the project settings) decides which monitor the window opens on.

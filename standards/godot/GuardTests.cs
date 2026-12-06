@@ -17,7 +17,7 @@ public partial class GuardTests
         "README.md", "AGENTS.md", "CLAUDE.md", "PLAN.md", "DESIGN.md", "ROADMAP.md", "CHANGELOG.md", "LICENSE",
         "THIRD_PARTY_NOTICES.md", "VENDOR.txt", "project.godot", "export_presets.cfg", "icon.svg", "icon.svg.import",
         "global.json", "vendor.json", "vendor.ps1", "standards.json", "featureflags.json", "local.settings.json",
-        ".editorconfig", ".gitignore", ".gitattributes",
+        "override.cfg", ".editorconfig", ".gitignore", ".gitattributes",
         ".config", ".claude", ".godot", ".git", ".scratch", ".vs", ".vscode", ".idea", "bin", "obj",
         "game", "tests", "tools", "docs", "assets", "addons", "content", "data", "standards", "demo", "dev",
     ];

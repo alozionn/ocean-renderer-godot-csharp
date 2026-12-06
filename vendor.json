@@ -1,7 +1,7 @@
 {
     "standards":  {
                       "repo":  "https://github.com/alozionn/csharp-achitecture-guidelines.git",
-                      "ref":  "d7a38e0e134e9255b49b37389bfc7105bea80fb8",
+                      "ref":  "93c1cf5c5e41e2eae1f4d3cc4ab9a15a3de8574c",
                       "path":  ".",
                       "dest":  "standards"
                   }

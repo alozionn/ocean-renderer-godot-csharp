@@ -58,8 +58,14 @@ function Get-Deviation([string]$root) {
         $v = @(Get-Content $vendorTxt)
         $repo = $v[0]; $d.Pin = $v[1]
     }
+    # a URL pin is read from the clone vendor.ps1 keeps in the project's .scratch/vendor
+    $tip = 'main'
+    if ($repo -match '^[a-z]+://') {
+        $repo = Join-Path $root '.scratch/vendor/standards'
+        $tip = 'origin/main'
+    }
     if ($repo -and (Test-Path (Join-Path $repo '.git'))) {
-        $d.Behind = @(git -C $repo log --oneline "$($d.Pin)..main" 2>$null)
+        $d.Behind = @(git -C $repo log --oneline "$($d.Pin)..$tip" 2>$null)
         $blobs = @{}
         foreach ($l in (git -C $repo ls-tree -r $d.Pin 2>$null)) {
             $parts = $l -split "`t"; $blobs[$parts[1]] = ($parts[0] -split ' ')[2]

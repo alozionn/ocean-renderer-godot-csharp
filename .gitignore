@@ -5,6 +5,8 @@ bin/
 obj/
 .scratch/
 local.settings.json
+# Per-machine window placement (which monitor Godot opens on)
+override.cfg
 
 # Local roadmap and research notes: next steps stay off GitHub
 ROADMAP.md
