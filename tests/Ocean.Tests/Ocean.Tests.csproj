@@ -2,15 +2,16 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
   </PropertyGroup>
-  <ItemGroup>
-  </ItemGroup>
   <ItemGroup>
     <Compile Include="../../ocean/core/**/*.cs" LinkBase="core" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="TUnit" Version="1.75.0" />
+  </ItemGroup>
+  <Import Project="../../standards/csharp/CSharp.props" />
+  <ItemGroup>
+    <Compile Include="../../standards/godot/GuardTests.cs" LinkBase="standards" />
   </ItemGroup>
 </Project>

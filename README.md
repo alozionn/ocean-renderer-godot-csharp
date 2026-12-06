@@ -9,9 +9,9 @@ A drop-in, GPU-simulated ocean for Godot 4.7 .NET (Forward+). Three FFT cascades
 single spatial shader does the sky-driven, painterly shading. It runs at well over 1000 fps at 1080p on a current
 desktop GPU.
 
-## The guide (`OCEAN_GUIDE.md`)
+## The guide (`docs/OCEAN_GUIDE.md`)
 
-This project was built by an AI coding agent from a single written brief, [`OCEAN_GUIDE.md`](OCEAN_GUIDE.md), and then
+This project was built by an AI coding agent from a single written brief, [`docs/OCEAN_GUIDE.md`](docs/OCEAN_GUIDE.md), and then
 refined with feedback. The guide is the brief, kept up to date: every technical choice and value in this repository,
 why it was chosen, what was tried and rejected, the engine facts that trip people up (Godot 4.7, D3D12), the
 verification steps, and the bugs that were already paid for. Read it if you want to understand why the ocean looks and
@@ -301,7 +301,7 @@ port, an analytic single wave, mip chains, the water sampler against read-back s
 | 3 × 1024² | ~1130 fps (0.89 ms) | 250–300 fps |
 
 Glow costs about 0.1–0.2 ms of that; the breeze preset at the demo's default view measured 0.57 ms with glow off.
-The 1 % lows are the frames that record a tick plus normal OS jitter. See "Performance notes" in `OCEAN_GUIDE.md`
+The 1 % lows are the frames that record a tick plus normal OS jitter. See "Performance" in `docs/OCEAN_GUIDE.md`
 for where the remaining time goes.
 
 ## Notes

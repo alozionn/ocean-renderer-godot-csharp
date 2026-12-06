@@ -1,0 +1,5 @@
+P:System.DateTime.Now;Local wall time is not deterministic: use the game clock, or DateTime.UtcNow for logs and file names
+M:System.Random.#ctor;Unseeded randomness can't be replayed: use the session's seeded RNG (new Random(seed) for visuals)
+M:System.Threading.Thread.Sleep(System.Int32);Blocks the frame: use a timer, a tween or await ToSignal
+M:System.Threading.Thread.Sleep(System.TimeSpan);Blocks the frame: use a timer, a tween or await ToSignal
+N:Newtonsoft.Json;Use System.Text.Json with source generation
