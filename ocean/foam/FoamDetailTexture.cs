@@ -1,8 +1,6 @@
 using Godot;
-using Ocean.Core.Config;
-using Ocean.Core.Foam;
 
-namespace Ocean.Foam;
+namespace Ocean;
 
 /// <summary>The greyscale foam detail texture named by <see cref="OceanConfig.FoamTexture"/>; procedural when the file is missing.</summary>
 internal static class FoamDetailTexture

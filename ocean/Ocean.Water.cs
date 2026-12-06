@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using Ocean.Core.Sampling;
 
 namespace Ocean;
 

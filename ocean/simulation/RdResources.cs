@@ -1,7 +1,7 @@
 using Godot;
 using Godot.Collections;
 
-namespace Ocean.Simulation;
+namespace Ocean;
 
 /// <summary>Small helpers around the main RenderingDevice.</summary>
 internal static class RdResources

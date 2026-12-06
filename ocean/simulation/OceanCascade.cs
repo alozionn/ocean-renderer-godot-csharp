@@ -1,9 +1,6 @@
 using Godot;
-using Ocean.Core.Config;
-using Ocean.Core.Gpu;
-using Ocean.Core.Spectrum;
 
-namespace Ocean.Simulation;
+namespace Ocean;
 
 /// <summary>One FFT cascade: its GPU textures, uniform sets and push constants, and the work it records per tick.</summary>
 internal sealed class OceanCascade

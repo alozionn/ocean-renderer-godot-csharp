@@ -119,7 +119,7 @@ Three layers. Each one uses only the public surface of the layer below, and the 
     Ocean.cs                       the node: public API (section 6), lifetime, tick scheduling
     Ocean.Water.cs, Ocean.Bodies.cs  SampleWater; the body list and its fold (section 10.1)
     ocean.tscn                     Ocean (Node3D) > Surface (MeshInstance3D + material), Spray (GPUParticles3D)
-    core/                          pure C#, no Godot types (compiled into the game AND linked into tests)
+    Core/                          pure C#, no Godot types (compiled into the game AND linked into tests)
       Spectrum/  Fft/  Scheduling/  Foam/  Mesh/  Gpu/  Config/  Parameters/  Sampling/ (WaveSampler, ShoreCalm)
       Shore/ (SeaFloor: depth, shore distance, open sea; BodyLayer: bodies folded into fine pages)  Bodies/ (WaterBody)
       Floating/ (PlaneFit: heave, pitch, roll through water heights under points; footprint points)
@@ -143,12 +143,12 @@ Three layers. Each one uses only the public surface of the layer below, and the 
   dev/
     dev_main.tscn                  instances demo/main.tscn + DevHarness
     DevHarness.cs, Captures.cs, GpuChecks.cs, FoamStats.cs, AssetPrep.cs
-  tests/Ocean.Tests/               TUnit project (links ocean/core/**)
+  tests/Ocean.Tests/               TUnit project (links ocean/Core/**)
 ```
 
 Rules:
-- **`ocean/core/` is pure C#** (`System.Numerics`, `System.Text.Json`, plain floats). It compiles into the game assembly like any other file, and the TUnit project links the same files (`<Compile Include="../../ocean/core/**/*.cs" />`). That's what keeps the renderer a single folder to copy: no extra csproj to reference. If a core file touches Godot, the test build fails, which is the guard.
-- File-scoped namespaces: `Ocean.*` for the renderer (`Ocean.Core.Spectrum`, `Ocean.Simulation`, …), `OceanDemo.*`, `OceanDev.*`.
+- **`ocean/Core/` is pure C#** (`System.Numerics`, `System.Text.Json`, plain floats). It compiles into the game assembly like any other file, and the TUnit project links the same files (`<Compile Include="../../ocean/Core/**/*.cs" />`). That's what keeps the renderer a single folder to copy: no extra csproj to reference. If a core file touches Godot, the test build fails, which is the guard.
+- One file-scoped namespace for the whole project, `Ocean` (tests: `Ocean.Tests`); folders carry the structure. The node is `Ocean.Ocean`.
 - Compact code and comments, no dead code, no Manager/Service layers, no speculative systems. The scope of the parameter system is fixed in section 12; don't grow it.
 - **Ship check:** the csproj has `<Compile Remove="dev/**" Condition="'$(Ship)'=='true'" />`. `dotnet build -p:Ship=true` must succeed, and the demo must run without `dev/`.
 - Godot imports every folder under `res://`: put an empty `.gdignore` in `tests/`, `.scratch/` and `docs/` (screenshots and videos must not be imported into the game). The game csproj needs `<Compile Remove="tests/**;.scratch/**" />`.
@@ -200,7 +200,7 @@ Don't "correct" these from Godot 4.0–4.2 memory.
 - Solution: `dotnet new sln --format sln`, add the game and the test project.
 
 ### 5.2 TUnit project (`tests/Ocean.Tests/`)
-- `Microsoft.NET.Sdk`, `net10.0`, `OutputType Exe`, `Nullable enable`, `ImplicitUsings enable`, `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../ocean/core/**/*.cs" LinkBase="core" />`.
+- `Microsoft.NET.Sdk`, `net10.0`, `OutputType Exe`, `Nullable enable`, `ImplicitUsings enable`, `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../ocean/Core/**/*.cs" LinkBase="Core" />`.
 - **TUnit only**: no `xunit*`, `NUnit*`, `MSTest*`, `coverlet.collector` or `Microsoft.NET.Test.Sdk`. Run with `dotnet run --project tests/Ocean.Tests`. Style:
   ```csharp
   public class JonswapTests
@@ -264,7 +264,7 @@ public partial class Ocean : Node3D
 
 ## 7. Configuration **(new: plain C# + JSON)**
 
-Plain classes in `ocean/core/Config/`, serialised with `System.Text.Json` (camelCase, enums as strings, indented, invariant culture, unknown fields ignored, missing fields keep defaults).
+Plain classes in `ocean/Core/Config/`, serialised with `System.Text.Json` (camelCase, enums as strings, indented, invariant culture, unknown fields ignored, missing fields keep defaults).
 
 ```csharp
 public sealed class OceanConfig
@@ -335,10 +335,10 @@ Spectrum lessons:
 
 ### 8.4 C# side
 - `OceanPipelines` loads and frees all compute shaders and pipelines (pipelines before shaders).
-- `OceanCascade`: textures (usage `StorageBit | SamplingBit | CanCopyFromBit`, `CanCopyToBit` where cleared, `CanUpdateBit` on h0), mip views, uniform sets created once, push-constant byte arrays preallocated and written through `Ocean.Core.Gpu.PushConstantLayout` (offsets by field name; no `BitConverter.GetBytes` per tick). Free order: `Texture2Drd.TextureRdRid = default` → uniform sets → mip views → textures. A few `internal` members (texture RIDs, h0 upload) for `dev/GpuChecks`.
+- `OceanCascade`: textures (usage `StorageBit | SamplingBit | CanCopyFromBit`, `CanCopyToBit` where cleared, `CanUpdateBit` on h0), mip views, uniform sets created once, push-constant byte arrays preallocated and written through `PushConstantLayout` (offsets by field name; no `BitConverter.GetBytes` per tick). Free order: `Texture2Drd.TextureRdRid = default` → uniform sets → mip views → textures. A few `internal` members (texture RIDs, h0 upload) for `dev/GpuChecks`.
 - `Ocean._ExitTree` frees foam fields, cascades, pipelines.
 
-### 8.5 Scheduling (`Ocean.Core.Scheduling.TickScheduler`)
+### 8.5 Scheduling (`TickScheduler`)
 - `SimulationRate` 60 Hz, five clients on staggered phases (client i first ticks at `i · interval / 5`): the three cascades, the near foam field, the far foam field. The far field only shows beyond `foam_lod_start` without detail, so it records every other tick of its slot, with the summed dt. At high fps a frame records at most one of them.
 - Per frame, a client is due if `clock ≥ NextTick` (or its spectrum is dirty). On tick: `dt = clock − LastTick`, `LastTick = clock`, `NextTick = max(NextTick + interval, clock)`. That keeps the phase, and when frames are slower than the tick rate everything due ticks every frame.
 - Cascade time advances by `dt · TimeScale`; foam fields get the real `dt`. Everything is frame-rate independent.
@@ -490,7 +490,7 @@ These are a safety net; the captures decide.
 
 `render_mode world_vertex_coords, blend_mix, depth_draw_always, cull_back, shadows_disabled`. Includes: `sampling` (bicubic, cascade sampling, slope variance, view position), `lighting` (rough Fresnel, Smith, GGX, Atlas scatter, horizon clamp), `foam_composite`. Group the uniforms with `group_uniforms` (geometry, colour, surface, distance, scattering, foam): the UI's surface sections come from these groups.
 
-- **Mesh** (`Ocean.Core.Mesh.RingLayout` → `OceanMesh`): a `(2R+1)²` grid, R = 256 rings (`SurfaceRings`). Chebyshev ring n has half-size `n · 0.25 m` for the first 32 rings, then grows geometrically to 2500 m at ring 256 (`SurfaceExtent` 5000 m edge to edge; ~263k vertices). The outermost ring is pushed out 4× as a flat skirt to the horizon: without it a high camera sees a strip of sky under the horizon. Indices sorted by ring so near water draws first (early-z with `depth_draw_always`). Clockwise seen from above. `CustomAabb` fits the skirt plus the waves; `cast_shadow` off. The mesh snaps to the camera's xz in 0.25 m steps.
+- **Mesh** (`RingLayout` → `OceanMesh`): a `(2R+1)²` grid, R = 256 rings (`SurfaceRings`). Chebyshev ring n has half-size `n · 0.25 m` for the first 32 rings, then grows geometrically to 2500 m at ring 256 (`SurfaceExtent` 5000 m edge to edge; ~263k vertices). The outermost ring is pushed out 4× as a flat skirt to the horizon: without it a high camera sees a strip of sky under the horizon. Indices sorted by ring so near water draws first (early-z with `depth_draw_always`). Clockwise seen from above. `CustomAabb` fits the skirt plus the waves; `cast_shadow` off. The mesh snaps to the camera's xz in 0.25 m steps.
 - **Vertex:** sum the three displacement samples, each × `1 − smoothstep(0.25·d, d, dist)` with d = (3000, 800, 200) m. `v_grid = VERTEX.xz` before displacement; `v_height = d.y`.
 - **Displacement LOD (no swimming far waves):** each vertex samples the displacement at `lod = max(0, log2(spacing / max(texel, 0.25 m)) + displacement_lod_bias)`, with its own spacing `spacing = max(0.25, chebyshev_offset · RingLayout.Growth())` (growth ≈ 0.026 at 2500 m: the outer rings are 26 m apart at 1 km). Without it the geometric rings point-sample waves far shorter than their spacing; since the whole mesh slides with the camera in 0.25 m steps, those vertices land on different parts of the waves every step and the far sea turns "very wavy", reshaping as you move, with fake crests that get no foam (the foam field, built from properly filtered partials, knows they aren't there). The inner rings snap to exactly their own spacing, so they never swim; the `max(texel, 0.25 m)` keeps them at mip 0 and the near look unchanged.
 - **Normals:** cascade slopes × `normal_swell / chop / ripples` (1 / 0.8 / 0.45). Bicubic (B-spline, 4 bilinear taps) within `bicubic_distance` 60 m, blended out over 70–100 % of it; trilinear-anisotropic beyond.
@@ -556,7 +556,7 @@ Upload: atlas RGBA32F (pages in rows of ⌈√n⌉), index R32F (page + 1, `texe
 
 Systems describe their state; one generic presenter shows whatever it is given. The UI never knows what an ocean is.
 
-**Model (`ocean/core/Parameters/`, pure C#):**
+**Model (`ocean/Core/Parameters/`, pure C#):**
 - `Parameter`: `Id`, `Label`, `Group`, `Order`, `Kind`, plus kind-specific metadata, a getter/setter pair and an event `Changed`. The parameter is the **single source of truth**: rows never cache values. Code changes, preset loads and UI edits all raise `Changed`.
 - `ParameterKind` is **closed**: `Float` (min, max, step, exp), `Int`, `Bool`, `Enum` (options), `Color`, `Action` (a button), `Readout` (read-only live value, refreshed a few times per second). Don't add kinds.
 - `ApplyMode`: `Live` (every change) or `OnRelease` (only when a drag ends). Spectrum fields use `OnRelease`, since each change regenerates a spectrum.

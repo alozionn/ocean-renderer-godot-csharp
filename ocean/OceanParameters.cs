@@ -4,8 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using Godot;
-using Ocean.Core.Config;
-using Ocean.Core.Parameters;
 using Vector3N = System.Numerics.Vector3;
 
 namespace Ocean;

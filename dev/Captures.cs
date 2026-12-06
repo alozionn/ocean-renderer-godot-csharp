@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 
-namespace OceanDev;
+namespace Ocean;
 
 /// <summary>In-engine viewport captures, contact sheets and burst strips into .scratch/captures.</summary>
 internal static class Captures

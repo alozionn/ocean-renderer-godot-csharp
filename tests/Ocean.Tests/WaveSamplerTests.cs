@@ -1,11 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
-using Ocean.Core.Config;
-using Ocean.Core.Fft;
-using Ocean.Core.Sampling;
-using Ocean.Core.Shore;
-using Ocean.Core.Spectrum;
-using Wave = Ocean.Core.Sampling.WaveSampler.Wave;
+using Wave = Ocean.WaveSampler.Wave;
 
 namespace Ocean.Tests;
 

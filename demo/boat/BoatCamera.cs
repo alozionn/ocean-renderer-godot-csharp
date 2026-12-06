@@ -1,6 +1,6 @@
 using Godot;
 
-namespace OceanDemo.Boat;
+namespace Ocean;
 
 /// <summary>Chase camera for the boat: trails behind it, hold RMB to orbit, mouse wheel to zoom.</summary>
 public partial class BoatCamera : Camera3D

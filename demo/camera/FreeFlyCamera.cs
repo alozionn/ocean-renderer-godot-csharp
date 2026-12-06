@@ -1,6 +1,6 @@
 using Godot;
 
-namespace OceanDemo.Camera;
+namespace Ocean;
 
 /// <summary>WASD, Q/E down/up, hold RMB to look, Shift x5, mouse wheel scales the speed by 1.2.</summary>
 public partial class FreeFlyCamera : Camera3D

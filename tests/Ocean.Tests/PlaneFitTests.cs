@@ -1,5 +1,4 @@
 using System.Numerics;
-using Ocean.Core.Floating;
 
 namespace Ocean.Tests;
 

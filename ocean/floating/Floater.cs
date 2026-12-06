@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using Ocean.Core.Floating;
 using Vec2 = System.Numerics.Vector2;
 
 namespace Ocean;

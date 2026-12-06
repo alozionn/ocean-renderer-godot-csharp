@@ -1,6 +1,5 @@
-using Ocean.Core.Parameters;
 
-namespace OceanDemo.UI;
+namespace Ocean;
 
 /// <summary>A row scene's script: binds both ways to one parameter and unsubscribes when it leaves the tree.</summary>
 public interface IParameterRow

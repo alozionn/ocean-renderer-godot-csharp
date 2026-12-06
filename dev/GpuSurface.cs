@@ -1,12 +1,9 @@
 using System;
 using Godot;
-using Ocean.Core.Sampling;
-using Ocean.Core.Shore;
-using Ocean.Simulation;
 using Vec2 = System.Numerics.Vector2;
 using Vec3 = System.Numerics.Vector3;
 
-namespace OceanDev;
+namespace Ocean;
 
 /// <summary>
 /// The surface the GPU draws, on the CPU from read-back displacement textures (mip 0), displaced the way ocean.gdshader

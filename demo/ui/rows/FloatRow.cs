@@ -1,9 +1,8 @@
 using System;
 using System.Globalization;
 using Godot;
-using Ocean.Core.Parameters;
 
-namespace OceanDemo.UI;
+namespace Ocean;
 
 /// <summary>Slider row; exponential parameters map the slider logarithmically. OnRelease parameters commit when a drag ends.</summary>
 public partial class FloatRow : HBoxContainer, IParameterRow

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace OceanDemo.Props;
+namespace Ocean;
 
 /// <summary>
 /// A seeded island heightmap, ported from Mushrook's GridData: domain-warped Perlin fbm, here pulled under the sea

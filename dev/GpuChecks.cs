@@ -3,17 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Godot;
-using Ocean.Core.Config;
-using Ocean.Core.Gpu;
-using Ocean.Core.Sampling;
-using Ocean.Core.Spectrum;
-using Ocean.Simulation;
-using OceanDemo.Boat;
 using OceanNode = Ocean.Ocean;
 using Vec2 = System.Numerics.Vector2;
 using Vec3 = System.Numerics.Vector3;
 
-namespace OceanDev;
+namespace Ocean;
 
 /// <summary>GPU self-tests with readback (section 15.2). Each check prints PASS/FAIL.</summary>
 internal static class GpuChecks
@@ -242,7 +236,7 @@ internal static class GpuChecks
     /// <summary>Heave (m), pitch and roll (degrees) of the least-squares plane through water heights under the boat's hull points, as the boat fits it.</summary>
     public static Vec3 HullPose(ReadOnlySpan<float> heights)
     {
-        var pose = Ocean.Core.Floating.PlaneFit.Fit(Boat.HullPoints, heights, stackalloc float[heights.Length]);
+        var pose = PlaneFit.Fit(Boat.HullPoints, heights, stackalloc float[heights.Length]);
         return new(pose.Heave, Mathf.RadToDeg(pose.Pitch), Mathf.RadToDeg(pose.Roll));
     }
 

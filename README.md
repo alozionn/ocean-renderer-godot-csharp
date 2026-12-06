@@ -26,7 +26,7 @@ The repository has three layers:
 | `ocean/` | **The renderer.** One `Ocean` node, its shaders, sea spray, the sea-floor (shore) input, the config and parameter models. No UI, lights, sky, camera or command line. Copy this folder and you are done. |
 | `demo/` | The showcase scene: sky presets, sun, fog, a seeded island terrain (ported from Mushrook) that feeds the ocean its sea floor, a boat that rides the swell with a chase camera, a fly camera, the parameter panels, JSON presets. |
 | `dev/` | Tooling for development (captures, bursts, benchmark, GPU self-test). Not needed to run anything; see `dev/README.md`. |
-| `tests/` | TUnit tests for the pure maths in `ocean/core/`. |
+| `tests/` | TUnit tests for the pure maths in `ocean/Core/`. |
 
 ## Drop-in usage
 
@@ -67,7 +67,7 @@ foreach (var set in ocean.Parameters)          // live knobs for your own UI or 
 ## Shores and terrain
 
 The ocean works with any terrain without knowing what it is: hand it the ground heights once, as a grid, and it
-builds a `SeaFloor` (pure C#, `ocean/core/Shore/`):
+builds a `SeaFloor` (pure C#, `ocean/Core/Shore/`):
 
 - **water depth** per sample (sea level − ground);
 - **signed distance to the shoreline** in metres (exact Euclidean distance transform; + in the sea, − on land);
@@ -77,7 +77,7 @@ builds a `SeaFloor` (pure C#, `ocean/core/Shore/`):
 ```csharp
 // heights: ground y in world metres, row-major (index = z * width + x), one sample every cellSize metres,
 // sample (0, 0) at world xz = origin. Call again whenever the terrain changes.
-var floor = Ocean.Core.Shore.SeaFloor.FromHeights(heights, width, depth, cellSize,
+var floor = Ocean.SeaFloor.FromHeights(heights, width, depth, cellSize,
     new System.Numerics.Vector2(originX, originZ), seaLevel: ocean.GlobalPosition.Y);
 ocean.SetSeaFloor(floor);
 ```
@@ -109,7 +109,7 @@ it, so the waterline on a rock rises and falls with the waves. Edge foam around 
 any other mesh; bodies are not needed for it.
 
 ```csharp
-using Ocean.Core.Bodies;
+using Ocean;   // everything the renderer offers is in one namespace; the node itself is Ocean.Ocean
 
 // A sea stack 14 m across, 15 m tall, rock debris sloping out 6 m around its foot.
 var rock = WaterBody.Circle(new System.Numerics.Vector2(120, -345), radius: 7f, top: 15f);
@@ -133,7 +133,7 @@ many metres), `Reach` (how far it counts as the nearest shore; default a third o
 0.6–24 m), `Lee` / `LeeLength` (shelter strength 0.6 and length per metre of the width it shows the waves, 3),
 `Velocity` and `Stationary`.
 
-How it folds (`Ocean.Core.Shore.BodyLayer`, pure C#): around the stationary bodies, a sparse set of 16 m pages with
+How it folds (`BodyLayer`, pure C#): around the stationary bodies, a sparse set of 16 m pages with
 0.25 m samples holds the sea floor with the bodies merged in: the shallowest depth, the nearest waterline (each body's
 signed distance, handed back to the terrain's between its reach and 1.5 × reach + 1 m, so pages join the coarse texture
 without a seam; a submerged body has no waterline and only makes the water shallow), open sea, and the lee shelter (a shadow downwind that narrows as the waves bend back
@@ -152,7 +152,7 @@ The demo registers a sea stack, a submerged boulder, a pontoon on four piles off
 
 `SampleWater` answers "how high is the water here, which way does it slope, how fast is it moving" on the CPU, with no
 GPU readback. It re-evaluates the strongest components of the swell and chop spectra (same seed, phases and conventions
-as the GPU, `ocean/core/Sampling/WaveSampler.cs`) as a sum of waves, finds the undisplaced point the choppy displacement
+as the GPU, `ocean/Core/Sampling/WaveSampler.cs`) as a sum of waves, finds the undisplaced point the choppy displacement
 moves onto the asked xz (two Newton steps), and calms each cascade in shallow water exactly as the shader does
 (`shore_calm` on the sea floor and the bodies' lee). Time is the cascades' own simulation time, so it matches the surface on screen.
 
@@ -173,7 +173,7 @@ need the drawn surface to the centimetre, the same API can sit on an asynchronou
 ### Floating things
 
 `Floater` (`ocean/floating/`) is a Node3D that floats whatever is under it: it samples the water under a few points,
-fits heave, pitch and roll to them (`ocean/core/Floating/PlaneFit.cs`) and follows that pose critically damped, fed
+fits heave, pitch and roll to them (`ocean/Core/Floating/PlaneFit.cs`) and follows that pose critically damped, fed
 the water's own rate of change so it does not lag the swell. It is kinematic: the water sets the pose and nothing
 pushes back, so it never capsizes or drifts and costs one batched `SampleWater` of its points per frame. Move it in
 xz and turn it with `Heading`; it owns its height and tilt.
@@ -287,7 +287,7 @@ dotnet run --project tests/Ocean.Tests
 <godot> --path . res://dev/dev_main.tscn -- --selftest
 ```
 
-`<godot>` is the Godot 4.7 mono console executable. The TUnit project links `ocean/core/**` directly (that folder is pure
+`<godot>` is the Godot 4.7 mono console executable. The TUnit project links `ocean/Core/**` directly (that folder is pure
 C#: if a core file touched Godot, the test build would fail). `--selftest` runs the GPU checks (spectrum vs the CPU
 port, an analytic single wave, mip chains, the water sampler against read-back swell and chop) and the foam field targets.
 

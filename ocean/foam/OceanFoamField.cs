@@ -1,11 +1,7 @@
 using System.Collections.Generic;
 using Godot;
-using Ocean.Core.Config;
-using Ocean.Core.Foam;
-using Ocean.Core.Gpu;
-using Ocean.Simulation;
 
-namespace Ocean.Foam;
+namespace Ocean;
 
 /// <summary>
 /// A camera-centred foam field (RG16F: density, freshness), snapped to whole texels, ping-ponging between two textures.

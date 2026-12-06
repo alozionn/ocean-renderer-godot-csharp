@@ -3,12 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using OceanDemo;
-using OceanDemo.Boat;
-using Ocean.Core.Parameters;
 using OceanNode = Ocean.Ocean;
 
-namespace OceanDev;
+namespace Ocean;
 
 /// <summary>
 /// Entry point of dev/dev_main.tscn. Parses the user args after `--` and runs the requested tool:
@@ -93,7 +90,7 @@ public partial class DevHarness : Node
     /// <summary>--panels: shows every parameter panel with its sections unfolded, for UI captures.</summary>
     static void ShowPanels(Node n)
     {
-        if (n is OceanDemo.UI.ParameterPanel panel) panel.Visible = true;
+        if (n is ParameterPanel panel) panel.Visible = true;
         if (n is FoldableContainer fold) fold.Folded = false;
         foreach (var c in n.GetChildren()) ShowPanels(c);
     }
@@ -101,7 +98,7 @@ public partial class DevHarness : Node
     /// <summary>--hide-panels: hides every parameter panel, for clean scene captures.</summary>
     static void HidePanels(Node n)
     {
-        if (n is OceanDemo.UI.ParameterPanel panel) panel.Visible = false;
+        if (n is ParameterPanel panel) panel.Visible = false;
         foreach (var c in n.GetChildren()) HidePanels(c);
     }
 
@@ -141,7 +138,7 @@ public partial class DevHarness : Node
         foreach (var probe in probes.Split(';'))
         {
             var v = ParsePose(probe);
-            var s = Ocean.Core.Shore.BodyLayer.Lookup(_ocean.SeaFloor, _ocean.BodyLayer, new(v[0], v[1]));
+            var s = BodyLayer.Lookup(_ocean.SeaFloor, _ocean.BodyLayer, new(v[0], v[1]));
             GD.Print(FormattableString.Invariant($"shore at ({v[0]}, {v[1]}): depth {s.Depth:F2} m, distance {s.Distance:F2} m, open {s.Open:F2}, shelter {s.Shelter:F2}"));
         }
     }
@@ -165,7 +162,7 @@ public partial class DevHarness : Node
         if (_args.ContainsKey("boat"))
         {
             var p = _boat.GlobalPosition;
-            var shore = Ocean.Core.Shore.BodyLayer.Lookup(_ocean.SeaFloor, _ocean.BodyLayer, new(p.X, p.Z));
+            var shore = BodyLayer.Lookup(_ocean.SeaFloor, _ocean.BodyLayer, new(p.X, p.Z));
             GD.Print(FormattableString.Invariant($"boat water depth {shore.Depth:F1} m, open {shore.Open:F2}, shelter {shore.Shelter:F2}, swell calm {_ocean.WaterSampler.Calm.Factor(shore, 0):F2}, chop calm {_ocean.WaterSampler.Calm.Factor(shore, 1):F2}"));
         }
         var frames = new List<Image>();
@@ -200,7 +197,7 @@ public partial class DevHarness : Node
         var points = new Vector3[hull.Length];
         var basis = new Basis(Vector3.Up, _boat.Heading);
         for (int i = 0; i < hull.Length; i++) points[i] = _boat.GlobalPosition + basis * new Vector3(hull[i].X, 0f, hull[i].Y);
-        var water = new Ocean.WaterSample[hull.Length];
+        var water = new WaterSample[hull.Length];
         _ocean.SampleWater(points, water);
         var cfg = _ocean.Config.Cascades;
         var surface = new GpuSurface(_ocean.Pipelines.Rd, _ocean.Cascades.ToArray(), cfg.Select(c => c.PatchSize).ToArray())

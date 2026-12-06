@@ -1,8 +1,7 @@
 using Godot;
-using Ocean.Core.Parameters;
 using Vector3N = System.Numerics.Vector3;
 
-namespace OceanDemo.UI;
+namespace Ocean;
 
 public partial class ColorRow : HBoxContainer, IParameterRow
 {

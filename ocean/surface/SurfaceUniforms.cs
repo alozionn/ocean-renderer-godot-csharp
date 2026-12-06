@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Ocean.Surface;
+namespace Ocean;
 
 /// <summary>
 /// Every ocean.gdshader / spray.gdshader uniform that C# sets. C# uses only these names. StringNames built once: a string

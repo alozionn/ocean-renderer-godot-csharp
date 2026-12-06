@@ -1,4 +1,3 @@
-using Ocean.Core.Scheduling;
 
 namespace Ocean.Tests;
 

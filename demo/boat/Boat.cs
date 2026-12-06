@@ -1,8 +1,7 @@
 using System;
 using Godot;
-using Ocean;
 
-namespace OceanDemo.Boat;
+namespace Ocean;
 
 /// <summary>
 /// A boat that rides the swell: W/S throttle, A/D rudder, Shift for more speed. Floats on six points of its hull

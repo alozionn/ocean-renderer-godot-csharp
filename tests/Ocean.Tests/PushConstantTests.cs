@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Ocean.Core.Gpu;
 
 namespace Ocean.Tests;
 

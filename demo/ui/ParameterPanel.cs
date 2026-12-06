@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using Ocean.Core.Parameters;
 
-namespace OceanDemo.UI;
+namespace Ocean;
 
 /// <summary>
 /// Generic presenter: one foldable section per parameter set, a header per group, one row scene per parameter.

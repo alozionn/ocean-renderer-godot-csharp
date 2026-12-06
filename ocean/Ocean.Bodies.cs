@@ -2,9 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
-using Ocean.Core.Bodies;
-using Ocean.Core.Shore;
-using Ocean.Surface;
 
 namespace Ocean;
 

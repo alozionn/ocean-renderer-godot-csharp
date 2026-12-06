@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using Godot;
 
-namespace OceanDev;
+namespace Ocean;
 
 /// <summary>One-off asset processing (section 5.4) from .scratch/downloads into the committed asset folders.</summary>
 public static class AssetPrep

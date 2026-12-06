@@ -1,8 +1,4 @@
 using System.Numerics;
-using Ocean.Core.Bodies;
-using Ocean.Core.Config;
-using Ocean.Core.Sampling;
-using Ocean.Core.Shore;
 
 namespace Ocean.Tests;
 

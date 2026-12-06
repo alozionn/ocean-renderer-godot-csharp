@@ -1,15 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using Ocean.Core.Parameters;
-using OceanDemo.Environment;
-using OceanDemo.Props;
-using OceanDemo.UI;
 using OceanNode = Ocean.Ocean;
-using SeaFloor = Ocean.Core.Shore.SeaFloor;
-using WaterBody = Ocean.Core.Bodies.WaterBody;
 
-namespace OceanDemo;
+namespace Ocean;
 
 /// <summary>
 /// Wires the demo: the only place that knows both the ocean and the demo's own systems. Hands the ocean's parameter
@@ -70,16 +64,16 @@ public partial class DemoRoot : Node
         }
 
         _godCamera = GetNodeOrNull<Camera3D>(CameraPath ?? new NodePath());
-        _boat = GetNodeOrNull<Boat.Boat>(BoatPath ?? new NodePath());
+        _boat = GetNodeOrNull<Boat>(BoatPath ?? new NodePath());
         if (_boat != null) _boat.Water = Ocean;
         if (_boat != null && Ocean != null) Ocean.AddBody(_boatBody);
-        _boatCamera = GetNodeOrNull<Boat.BoatCamera>(BoatCameraPath ?? new NodePath());
+        _boatCamera = GetNodeOrNull<BoatCamera>(BoatCameraPath ?? new NodePath());
         if (StartInBoat) SetBoatMode(true);
     }
 
     Camera3D _godCamera;
-    Boat.Boat _boat;
-    Boat.BoatCamera _boatCamera;
+    Boat _boat;
+    BoatCamera _boatCamera;
     // The Kenney hull at x2.5: about 30 x 11 m at the waterline, 2.5 m draft.
     readonly WaterBody _boatBody = MooringHull();
     Vector3 _boatLast;
@@ -168,7 +162,7 @@ public partial class DemoRoot : Node
                 Changed();
             }));
         }
-        if (GetNodeOrNull<Boat.Boat>(BoatPath ?? new NodePath()) is { } boat)
+        if (GetNodeOrNull<Boat>(BoatPath ?? new NodePath()) is { } boat)
             list.Add(Parameter.Bool("env.boatFloats", "Boat floats", "", 9, () => boat.Floating, v => boat.Floating = v));
         return new ParameterSet("Environment", list);
     }

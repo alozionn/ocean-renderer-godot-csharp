@@ -1,9 +1,7 @@
 using System;
 using Godot;
-using Ocean.Core.Shore;
-using Ocean.Simulation;
 
-namespace Ocean.Surface;
+namespace Ocean;
 
 /// <summary>
 /// The shore data on the GPU, one copy for everything that reads it: the surface and spray materials (as Texture2Drd)

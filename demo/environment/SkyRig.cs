@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
-namespace OceanDemo.Environment;
+namespace Ocean;
 
 /// <summary>Applies a <see cref="SkyPreset"/> to the WorldEnvironment and the sun, and keeps yaw/elevation/energies live.</summary>
 public sealed class SkyRig

@@ -1,7 +1,6 @@
 using Godot;
-using Ocean.Core.Parameters;
 
-namespace OceanDemo.UI;
+namespace Ocean;
 
 /// <summary>Read-only live value, polled a few times per second while visible.</summary>
 public partial class ReadoutRow : HBoxContainer, IParameterRow

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Numerics;
-using Ocean.Core.Config;
 
 namespace Ocean.Tests;
 

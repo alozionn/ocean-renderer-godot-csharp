@@ -1,14 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using Ocean.Core.Config;
-using Ocean.Core.Mesh;
-using Ocean.Core.Parameters;
-using Ocean.Core.Scheduling;
-using Ocean.Core.Shore;
-using Ocean.Foam;
-using Ocean.Simulation;
-using Ocean.Surface;
 
 namespace Ocean;
 

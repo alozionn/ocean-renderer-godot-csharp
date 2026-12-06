@@ -15,12 +15,12 @@ brief, kept up to date). Read its "Findings" before changing the look, the foam,
 | `ocean/` | **The renderer**, a drop-in folder: the `Ocean` node, its shaders, the config and parameter models. No UI, lights, sky, camera or command line. | yes |
 | `demo/` | The showcase scene. Uses only `ocean/`'s public API; delete it and the renderer still builds. | yes |
 | `dev/` | Captures, bursts, bench, GPU self-test (`dev/README.md`). Nothing outside it references it. | no |
-| `tests/` | TUnit for `ocean/core/`. | no |
+| `tests/` | TUnit for `ocean/Core/`. | no |
 
 - **`ocean/` is vendored by other repos** (`godot_tech/terrain` copies it with its `vendor.json`, `mushrook-3d` gets it
   through terrain). Its public API (README "Drop-in usage") is a contract: a change to it, or to file paths a consumer
   loads (`res://ocean/ocean.tscn`), is written down in the commit message and the README so the consumers can follow.
-- `ocean/core/` is pure C# (`System.Numerics`, `System.Text.Json`): it compiles into the game and is linked into the
+- `ocean/Core/` is pure C# (`System.Numerics`, `System.Text.Json`): it compiles into the game and is linked into the
   tests, so the renderer stays one folder with no extra csproj.
 - `dotnet build -p:Ship=true` strips `dev/`; rebuild normally before the next dev run or Godot hangs.
 

@@ -1,8 +1,7 @@
 using System;
 using Godot;
-using Ocean.Core.Mesh;
 
-namespace Ocean.Surface;
+namespace Ocean;
 
 /// <summary>Builds the camera-centred ring grid as an ArrayMesh.</summary>
 internal static class OceanMesh

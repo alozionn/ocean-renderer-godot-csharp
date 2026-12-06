@@ -1,10 +1,9 @@
 using System.Collections.Generic;
 using Godot;
-using Ocean.Core.Bodies;
 using Floater = Ocean.Floater;
 using OceanNode = Ocean.Ocean;
 
-namespace OceanDemo.Props;
+namespace Ocean;
 
 /// <summary>
 /// Props in the water off the island's south coast: a sea stack, a floating pontoon held by four piles, a crate and a log.

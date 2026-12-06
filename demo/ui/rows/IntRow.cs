@@ -1,8 +1,7 @@
 using System;
 using Godot;
-using Ocean.Core.Parameters;
 
-namespace OceanDemo.UI;
+namespace Ocean;
 
 public partial class IntRow : HBoxContainer, IParameterRow
 {

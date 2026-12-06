@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json;
 
-namespace OceanDemo.Environment;
+namespace Ocean;
 
 /// <summary>One sky: a panorama file (empty = procedural sunset) and where its painted sun is.</summary>
 public sealed class SkyPreset
