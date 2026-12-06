@@ -1,11 +1,6 @@
-using System.Collections.Generic;
 using Godot;
-using Ocean.Core.Config;
-using Ocean.Core.Foam;
-using Ocean.Core.Gpu;
-using Ocean.Simulation;
 
-namespace Ocean.Foam;
+namespace Ocean;
 
 /// <summary>
 /// A camera-centred foam field (RG16F: density, freshness), snapped to whole texels, ping-ponging between two textures.
@@ -17,7 +12,7 @@ internal sealed class OceanFoamField
     readonly OceanPipelines _p;
     readonly Rid[] _tex = new Rid[2];
     readonly Rid[] _sets = new Rid[2];
-    readonly Texture2Drd[] _textures = { new(), new() };
+    readonly Texture2Drd[] _textures = [new(), new()];
     readonly byte[] _push = PushConstants.FoamField.CreateBuffer();
     Rid _historySampler, _partialsSampler;
     (int X, int Z) _originTexel;
@@ -65,7 +60,9 @@ internal sealed class OceanFoamField
         PushConstants.FoamField.Set(_push, "texel_size", Texel);
     }
 
-    /// <summary>(Re)creates the uniform sets against the cascades' partials; call whenever the cascades are rebuilt.</summary>
+    /// <summary>
+    /// (Re)creates the uniform sets against the cascades' partials; call whenever the cascades are rebuilt.
+    /// </summary>
     public void Bind(IReadOnlyList<OceanCascade> cascades)
     {
         FreeSets();
@@ -76,8 +73,12 @@ internal sealed class OceanFoamField
                 RdResources.Sampled2D(0, _historySampler, _tex[i]),
                 RdResources.Image(1, _tex[1 - i]),
             };
-            for (int c = 0; c < 3; c++) uniforms.Add(RdResources.Sampled2D(2 + c, _partialsSampler, cascades[System.Math.Min(c, cascades.Count - 1)].Partials));
-            for (int c = 0; c < 3; c++) uniforms.Add(RdResources.Sampled2D(5 + c, _partialsSampler, cascades[System.Math.Min(c, cascades.Count - 1)].Displacement));
+            for (int c = 0; c < 3; c++)
+                uniforms.Add(RdResources.Sampled2D(2 + c, _partialsSampler,
+                    cascades[Math.Min(c, cascades.Count - 1)].Partials));
+            for (int c = 0; c < 3; c++)
+                uniforms.Add(RdResources.Sampled2D(5 + c, _partialsSampler,
+                    cascades[Math.Min(c, cascades.Count - 1)].Displacement));
             _sets[i] = _rd.UniformSetCreate(uniforms, _p.FoamShader, 0);
         }
     }
@@ -106,11 +107,17 @@ internal sealed class OceanFoamField
         l.Set(_push, "k_along", kAlong);
         l.Set(_push, "k_across", FoamFieldMath.KAcross(f.DiffuseAcross, dt, Texel));
         var c = config.Cascades;
-        float P(int i) => c[System.Math.Min(i, c.Length - 1)].PatchSize;
-        l.Set(_push, "patch_size", P(0), P(1), P(2), 1f);
-        l.Set(_push, "weight", f.WeightSwell, c.Length > 1 ? f.WeightChop : 0f, c.Length > 2 ? f.WeightRipples : 0f, 0f);
-        l.Set(_push, "lod", FoamFieldMath.CascadeLod(Texel, P(0), config.Resolution), FoamFieldMath.CascadeLod(Texel, P(1), config.Resolution),
-            FoamFieldMath.CascadeLod(Texel, P(2), config.Resolution), 0f);
+        Span<float> patch = [0f, 0f, 0f, 1f], lod = stackalloc float[4];
+        for (int i = 0; i < 3; i++)
+        {
+            patch[i] = c[Math.Min(i, c.Length - 1)].PatchSize;
+            lod[i] = FoamFieldMath.CascadeLod(Texel, patch[i], config.Resolution);
+        }
+        l.Set(_push, "patch_size", new System.Numerics.Vector4(patch));
+        l.Set(_push, "weight",
+            new System.Numerics.Vector4(f.WeightSwell, c.Length > 1 ? f.WeightChop : 0f,
+                c.Length > 2 ? f.WeightRipples : 0f, 0f));
+        l.Set(_push, "lod", new System.Numerics.Vector4(lod));
 
         _rd.ComputeListBindComputePipeline(list, _p.Foam);
         _rd.ComputeListBindUniformSet(list, _sets[_current], 0);

@@ -1,5 +1,4 @@
 using System.Numerics;
-using Ocean.Core.Shore;
 
 namespace Ocean.Tests;
 
@@ -42,7 +41,7 @@ public class SeaFloorTests
     [Test]
     public async Task DepthIsSeaLevelMinusGround()
     {
-        var floor = SeaFloor.FromHeights(new[] { -4f, 1f, 0.5f, -0.25f }, 2, 2, 1f, Vector2.Zero, seaLevel: 0.5f);
+        var floor = SeaFloor.FromHeights([-4f, 1f, 0.5f, -0.25f], 2, 2, 1f, Vector2.Zero, seaLevel: 0.5f);
         await Assert.That(floor.WaterDepth[0]).IsEqualTo(4.5f);
         await Assert.That(floor.WaterDepth[1]).IsEqualTo(-0.5f);
         await Assert.That(floor.WaterDepth[2]).IsEqualTo(0f);
@@ -53,8 +52,10 @@ public class SeaFloorTests
     {
         var floor = Atoll();
         await Assert.That(floor.OpenSea[0]).IsEqualTo(1f);
-        await Assert.That(floor.OpenSea[4 * 9 + 4]).IsEqualTo(0f); // the pool
-        await Assert.That(floor.OpenSea[4 * 9 + 5]).IsEqualTo(0f); // the ring
+        // WHY: the pool
+        await Assert.That(floor.OpenSea[4 * 9 + 4]).IsEqualTo(0f);
+        // WHY: the ring
+        await Assert.That(floor.OpenSea[4 * 9 + 5]).IsEqualTo(0f);
         await Assert.That(floor.ShoreDistance[4 * 9 + 4]).IsLessThan(0f);
     }
 
@@ -62,7 +63,7 @@ public class SeaFloorTests
     public async Task ShoreDistanceIsSignedAndInMetres()
     {
         var floor = Atoll();
-        // Row 4: sea at x = 0, 1, ring from x = 2. Sample x = 1 is one cell from land: half a cell of 2 m to the shore.
+        // WHY: Row 4: sea at x = 0, 1, ring from x = 2. Sample x = 1 is one cell from land: half a cell of 2 m to the shore.
         await Assert.That(floor.ShoreDistance[4 * 9 + 1]).IsEqualTo(1f).Within(1e-4f);
         await Assert.That(floor.ShoreDistance[4 * 9 + 0]).IsEqualTo(3f).Within(1e-4f);
         await Assert.That(floor.ShoreDistance[4 * 9 + 2]).IsEqualTo(-1f).Within(1e-4f);
@@ -71,7 +72,7 @@ public class SeaFloorTests
     [Test]
     public async Task AllWetWithoutBorderWaterIsOpen()
     {
-        // A basin whose rim is land everywhere: no wet border, so the water counts as sea rather than a lake.
+        // WHY: A basin whose rim is land everywhere: no wet border, so the water counts as sea rather than a lake.
         var heights = new float[] { 1, 1, 1, 1, -2, 1, 1, 1, 1 };
         var floor = SeaFloor.FromHeights(heights, 3, 3, 1f, Vector2.Zero);
         await Assert.That(floor.OpenSea[4]).IsEqualTo(1f);

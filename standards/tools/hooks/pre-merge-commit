@@ -1,0 +1,6 @@
+#!/bin/sh
+# Shared standard (D:/Programming/GameDev/architecture), vendored to standards/. A merge commit runs the check; a merge into main is strict (merge with --no-ff).
+branch=$(git symbolic-ref --short -q HEAD)
+mode="-NoFix"
+case "$branch" in main|master) mode="-Strict" ;; esac
+exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File standards/tools/check.ps1 $mode

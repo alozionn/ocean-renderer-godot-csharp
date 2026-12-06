@@ -1,0 +1,6 @@
+# Shared standard, godot layer: appended after the csharp layer for Godot projects.
+
+# Godot plugins are not ours to fix.
+[addons/**]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

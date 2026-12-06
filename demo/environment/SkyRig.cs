@@ -1,10 +1,10 @@
-using System.Collections.Generic;
-using System.Linq;
 using Godot;
 
-namespace OceanDemo.Environment;
+namespace Ocean;
 
-/// <summary>Applies a <see cref="SkyPreset"/> to the WorldEnvironment and the sun, and keeps yaw/elevation/energies live.</summary>
+/// <summary>
+/// Applies a <see cref="SkyPreset"/> to the WorldEnvironment and the sun, and keeps yaw/elevation/energies live.
+/// </summary>
 public sealed class SkyRig
 {
     const string SkyDir = "res://demo/skies/";
@@ -14,10 +14,22 @@ public sealed class SkyRig
     public IReadOnlyList<SkyPreset> Presets { get; }
     public SkyPreset Current { get; private set; }
     public float Yaw { get; private set; }
-    public float SunElevation { get; private set; }
-    public float SkyEnergy => (float)_env.Environment.Sky.SkyMaterial.Get("energy_multiplier");
-    public float SunEnergy => _sun.LightEnergy;
-    public Color SunColor => _sun.LightColor;
+    public float SunElevation
+    {
+        get;
+        set
+        {
+            field = value;
+            UpdateSun();
+        }
+    }
+    public float SkyEnergy
+    {
+        get => (float)_env.Environment.Sky.SkyMaterial.Get("energy_multiplier");
+        set => _env.Environment.Sky.SkyMaterial.Set("energy_multiplier", value);
+    }
+    public float SunEnergy { get => _sun.LightEnergy; set => _sun.LightEnergy = value; }
+    public Color SunColor { get => _sun.LightColor; set => _sun.LightColor = value; }
 
     public SkyRig(WorldEnvironment env, DirectionalLight3D sun, string presetsPath)
     {
@@ -43,8 +55,11 @@ public sealed class SkyRig
                 SunCurve = 0.08f,
             };
         else
-            sky.SkyMaterial = new PanoramaSkyMaterial { Panorama = GD.Load<Texture2D>(SkyDir + Current.File), EnergyMultiplier = 1 };
-        SetSkyEnergy(Current.SkyEnergy);
+            sky.SkyMaterial = new PanoramaSkyMaterial
+            {
+                Panorama = GD.Load<Texture2D>(SkyDir + Current.File), EnergyMultiplier = 1,
+            };
+        SkyEnergy = Current.SkyEnergy;
         var c = Current.SunColor;
         _sun.LightColor = new Color(c[0], c[1], c[2]);
         _sun.LightEnergy = Current.SunEnergy;
@@ -52,25 +67,15 @@ public sealed class SkyRig
         SetYaw(Current.DefaultYaw);
     }
 
-    /// <summary>Turns the sky by -yaw; the sun follows its painted position (procedural: the sun drawn from the light).</summary>
+    /// <summary>
+    /// Turns the sky by -yaw; the sun follows its painted position (procedural: the sun drawn from the light).
+    /// </summary>
     public void SetYaw(float yaw)
     {
         Yaw = yaw;
         _env.Environment.SkyRotation = new Vector3(0, Mathf.DegToRad(yaw), 0);
         UpdateSun();
     }
-
-    public void SetSunElevation(float elevation)
-    {
-        SunElevation = elevation;
-        UpdateSun();
-    }
-
-    public void SetSkyEnergy(float energy) => _env.Environment.Sky.SkyMaterial.Set("energy_multiplier", energy);
-
-    public void SetSunEnergy(float energy) => _sun.LightEnergy = energy;
-
-    public void SetSunColor(Color color) => _sun.LightColor = color;
 
     void UpdateSun()
     {

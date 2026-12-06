@@ -1,8 +1,6 @@
-using System;
-using System.Linq;
 using Godot;
 
-namespace OceanDev;
+namespace Ocean;
 
 /// <summary>One-off asset processing (section 5.4) from .scratch/downloads into the committed asset folders.</summary>
 public static class AssetPrep
@@ -38,9 +36,13 @@ public static class AssetPrep
         var hist = Histogram(red);
         float lo = Percentile(hist, red.Length, 0.01f) / 255f, hi = Percentile(hist, red.Length, 0.99f) / 255f;
         float Stretch(int v) => Mathf.Clamp((v / 255f - lo) / (hi - lo), 0f, 1f);
-        double MeanFor(double g) => Enumerable.Range(0, 256).Sum(v => hist[v] * Math.Pow(Stretch(v), g)) / red.Length;
         double a = 0.05, b = 20;
-        for (int it = 0; it < 60; it++) { double m = Math.Sqrt(a * b); if (MeanFor(m) > 0.41) a = m; else b = m; }
+        for (int it = 0; it < 60; it++)
+        {
+            double m = Math.Sqrt(a * b);
+            if (Enumerable.Range(0, 256).Sum(v => hist[v] * Math.Pow(Stretch(v), m)) / red.Length > 0.41) a = m;
+            else b = m;
+        }
         double gamma = Math.Sqrt(a * b);
         var lut = Enumerable.Range(0, 256).Select(v => (byte)Math.Round(255 * Math.Pow(Stretch(v), gamma))).ToArray();
         GD.Print($"ambientcg: levels {lo:F3}..{hi:F3}, gamma {gamma:F3}");

@@ -1,8 +1,10 @@
 using Godot;
 
-namespace Ocean.Surface;
+namespace Ocean;
 
-/// <summary>The caustic pattern (Mushrook's): ridged cellular noise, seamless so the shader can simply repeat it.</summary>
+/// <summary>
+/// The caustic pattern (Mushrook's): ridged cellular noise, seamless so the shader can simply repeat it.
+/// </summary>
 internal static class CausticTexture
 {
     static ImageTexture _texture;

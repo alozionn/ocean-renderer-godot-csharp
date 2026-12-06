@@ -1,8 +1,7 @@
-using System;
+using System.Globalization;
 using Godot;
-using Ocean.Core.Parameters;
 
-namespace OceanDemo.UI;
+namespace Ocean;
 
 public partial class IntRow : HBoxContainer, IParameterRow
 {
@@ -25,5 +24,5 @@ public partial class IntRow : HBoxContainer, IParameterRow
         if (_p != null) _p.Changed -= Sync;
     }
 
-    void Sync() => _spin.SetValueNoSignal(Convert.ToInt32(_p.Value));
+    void Sync() => _spin.SetValueNoSignal(Convert.ToInt32(_p.Value, CultureInfo.InvariantCulture));
 }

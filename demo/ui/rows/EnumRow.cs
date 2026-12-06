@@ -1,8 +1,6 @@
-using System.Linq;
 using Godot;
-using Ocean.Core.Parameters;
 
-namespace OceanDemo.UI;
+namespace Ocean;
 
 public partial class EnumRow : HBoxContainer, IParameterRow
 {

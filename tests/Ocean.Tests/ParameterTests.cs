@@ -1,4 +1,3 @@
-using Ocean.Core.Parameters;
 
 namespace Ocean.Tests;
 
@@ -15,7 +14,8 @@ public class ParameterTests
         await Assert.That(raised).IsEqualTo(1);
         await Assert.That(value).IsEqualTo(2.5f);
         p.Set(2.5f);
-        p.Set(2.5); // a double from a UI control is the same value
+        // WHY: a double from a UI control is the same value
+        p.Set(2.5);
         await Assert.That(raised).IsEqualTo(1);
     }
 
@@ -38,12 +38,13 @@ public class ParameterTests
     public async Task RefreshRaisesOnlyWhenTheSourceChanged()
     {
         string sky = "a";
-        var p = Parameter.Enum("sky", "Sky", "", 0, new[] { "a", "b" }, () => sky, v => sky = v);
+        var p = Parameter.Enum("sky", "Sky", "", 0, ["a", "b"], () => sky, v => sky = v);
         int raised = 0;
         p.Changed += () => raised++;
         p.Refresh();
         await Assert.That(raised).IsEqualTo(0);
-        sky = "b"; // changed behind the parameter's back, e.g. by a preset load
+        // WHY: changed behind the parameter's back, e.g. by a preset load
+        sky = "b";
         p.Refresh();
         p.Refresh();
         await Assert.That(raised).IsEqualTo(1);

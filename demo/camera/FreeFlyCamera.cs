@@ -1,6 +1,6 @@
 using Godot;
 
-namespace OceanDemo.Camera;
+namespace Ocean;
 
 /// <summary>WASD, Q/E down/up, hold RMB to look, Shift x5, mouse wheel scales the speed by 1.2.</summary>
 public partial class FreeFlyCamera : Camera3D
@@ -11,7 +11,7 @@ public partial class FreeFlyCamera : Camera3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        // Started here so clicks on the UI never start looking.
+        // WHY: started here so clicks on the UI never start looking.
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
         {
             _looking = true;

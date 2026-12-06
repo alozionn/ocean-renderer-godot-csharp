@@ -1,7 +1,6 @@
 using Godot;
-using Ocean.Core.Parameters;
 
-namespace OceanDemo.UI;
+namespace Ocean;
 
 public partial class ActionRow : Button, IParameterRow
 {

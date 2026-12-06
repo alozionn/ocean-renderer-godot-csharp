@@ -1,0 +1,10 @@
+<!-- Shared standard, godot layer (D:/Programming/GameDev/architecture); edit it there, then re-vendor.
+     The Godot game's csproj imports it (its test project imports csharp/CSharp.props directly):
+       <Import Project="standards/godot/Godot.props" /> -->
+<Project>
+  <Import Project="../csharp/CSharp.props" />
+  <ItemGroup>
+    <!-- FileAccess means Godot's: System.IO.FileAccess from the implicit usings would clash with it everywhere. -->
+    <Using Include="Godot.FileAccess" Alias="FileAccess" />
+  </ItemGroup>
+</Project>

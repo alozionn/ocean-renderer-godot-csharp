@@ -1,20 +1,25 @@
 using Godot;
 
-namespace OceanDemo.Boat;
+namespace Ocean;
 
 /// <summary>Chase camera for the boat: trails behind it, hold RMB to orbit, mouse wheel to zoom.</summary>
 public partial class BoatCamera : Camera3D
 {
     [Export] public NodePath TargetPath { get; set; }
     [Export] public float Distance { get; set; } = 55f;
-    [Export] public float Pitch { get; set; } = -15f;      // degrees
-    [Export] public float LookHeight { get; set; } = 10f;  // aim point above the boat's origin
-    [Export] public float Follow { get; set; } = 4f;       // how quickly the camera swings in behind the boat
+    /// <summary>Degrees.</summary>
+    [Export] public float Pitch { get; set; } = -15f;
+    /// <summary>Aim point above the boat's origin (m).</summary>
+    [Export] public float LookHeight { get; set; } = 10f;
+    /// <summary>How quickly the camera swings in behind the boat.</summary>
+    [Export] public float Follow { get; set; } = 4f;
     [Export] public float Sensitivity { get; set; } = 0.15f;
 
     Node3D _target;
-    float _yaw;      // world yaw of the camera, chases the boat's heading plus the orbit offset
-    float _orbit;    // RMB orbit offset from straight behind
+    /// <summary>World yaw of the camera; chases the boat's heading plus the orbit offset.</summary>
+    float _yaw;
+    /// <summary>RMB orbit offset from straight behind.</summary>
+    float _orbit;
     bool _looking;
 
     public override void _Ready()
@@ -74,7 +79,8 @@ public partial class BoatCamera : Camera3D
         var aim = _target.GlobalPosition + Vector3.Up * LookHeight;
         var basis = Basis.FromEuler(new Vector3(Mathf.DegToRad(Pitch), _yaw, 0f));
         var position = aim + basis.Z * Distance;
-        position.Y = Mathf.Max(position.Y, 2f); // never under the sea surface
+        // WHY: never under the sea surface.
+        position.Y = Mathf.Max(position.Y, 2f);
         GlobalTransform = new Transform3D(basis, position).LookingAt(aim, Vector3.Up);
     }
 }

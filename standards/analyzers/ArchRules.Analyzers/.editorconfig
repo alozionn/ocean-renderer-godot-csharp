@@ -1,0 +1,4 @@
+# Self-check: the analyzer follows its own rules. Roslyn requires subclassing DiagnosticAnalyzer,
+# so its members are allowlisted here, the same way Godot hooks are in the game.
+[*.cs]
+arch.allowed_override_namespaces = Microsoft.CodeAnalysis

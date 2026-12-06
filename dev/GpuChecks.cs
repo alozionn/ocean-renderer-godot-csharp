@@ -1,22 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
 using Godot;
-using Ocean.Core.Config;
-using Ocean.Core.Gpu;
-using Ocean.Core.Sampling;
-using Ocean.Core.Spectrum;
-using Ocean.Simulation;
-using OceanDemo.Boat;
-using OceanNode = Ocean.Ocean;
-using Vec2 = System.Numerics.Vector2;
-using Vec3 = System.Numerics.Vector3;
 
-namespace OceanDev;
+namespace Ocean;
 
-/// <summary>GPU self-tests with readback (section 15.2). Each check prints PASS/FAIL.</summary>
-internal static class GpuChecks
+/// <summary>
+/// GPU self-tests with readback (section 15.2). Each check prints PASS/FAIL. The water sampler check is in
+/// GpuChecks.WaterSampler.cs.
+/// </summary>
+internal static partial class GpuChecks
 {
     public static bool Run(OceanPipelines pipelines)
     {
@@ -51,8 +41,10 @@ internal static class GpuChecks
         for (int s = 0; s < 64; s++)
         {
             int x = rng.Next(n), y = rng.Next(n);
-            if (s < 8) { x = rng.Next(1, 12); y = rng.Next(1, 12); } // include the energetic low frequencies
-            var cpu = InitialSpectrum.Texel(x, y, n, c.PatchSize, c.WindSpeed, Mathf.DegToRad(c.WindDirection), c.Fetch, c.Suppression, InitialSpectrum.CascadeSeed(0));
+            // WHY: include the energetic low frequencies
+            if (s < 8) { x = rng.Next(1, 12); y = rng.Next(1, 12); }
+            var spectrum = new WaveSpectrum(c.PatchSize, c.WindSpeed, Mathf.DegToRad(c.WindDirection), c.Fetch, c.Suppression);
+            var cpu = InitialSpectrum.Texel(x, y, n, spectrum, InitialSpectrum.CascadeSeed(0));
             int o = (y * n + x) * 4;
             var g = new System.Numerics.Vector4(gpu[o], gpu[o + 1], gpu[o + 2], gpu[o + 3]);
             float norm = cpu.Length();
@@ -94,7 +86,7 @@ internal static class GpuChecks
                 eS = Math.Max(eS, Math.Max(Math.Abs(slope[o] - sx), Math.Abs(slope[o + 1])));
                 eJ = Math.Max(eJ, Math.Abs(disp[o + 3] - jxx));
                 minJ = Math.Min(minJ, disp[o + 3]);
-                // Near a crest (dy > 0.9a) points must move towards it: dx has the sign of -sin(th).
+                // WHY: Near a crest (dy > 0.9a) points must move towards it: dx has the sign of -sin(th).
                 if (dy > 0.9f * a && Mathf.Abs(dx) > 0.01f && Mathf.Sign(disp[o]) != Mathf.Sign(dx)) sharpens = false;
             }
         double expectedMinJ = 1 - chop * k * a;
@@ -126,7 +118,8 @@ internal static class GpuChecks
             rd.ComputeListEnd();
             float[] disp = Halves(rd.TextureGetData(cascade.Displacement, 0));
             var th = new double[n];
-            for (int x = 0; x < n; x++) th[x] = Math.Atan2(-disp[x * 4], disp[x * 4 + 1]); // dy = a cos θ, dx = -a sin θ
+            // WHY: dy = a cos θ, dx = -a sin θ
+            for (int x = 0; x < n; x++) th[x] = Math.Atan2(-disp[x * 4], disp[x * 4 + 1]);
             return th;
         }
         double[] before = Phases(t0), after = Phases(t0 + dt);
@@ -137,115 +130,6 @@ internal static class GpuChecks
         return (error < 2e-3, $"step {step:F5} rad, expected {expected:F5}, off by {error:E2}");
     }
 
-    /// <summary>
-    /// The CPU water sampler against the GPU (swell and chop displacement textures read back once). With every swell
-    /// component the raw sum must equal the texels to half precision (same spectrum, phases, signs, texel centres). Then,
-    /// for the swell alone and for swell plus chop, heights over random world xz and the pose a boat fits to its six hull
-    /// points, against the GPU surface found the shader's way (bilinear lookup at grid / patch size, displacement inverted).
-    /// </summary>
-    public static (bool, string) WaterSampler(OceanNode ocean)
-    {
-        var config = ocean.Config;
-        int n = config.Resolution;
-        const double t = 61.7;
-        var rd = ocean.Pipelines.Rd;
-        var cascades = new OceanCascade[2];
-        for (int i = 0; i < 2; i++)
-        {
-            cascades[i] = new OceanCascade(ocean.Pipelines, i, n);
-            long list = rd.ComputeListBegin();
-            cascades[i].RecordSpectrum(list, config.Cascades[i]);
-            cascades[i].Time = t;
-            cascades[i].RecordTick(list, config.Cascades[i]);
-            rd.ComputeListEnd();
-        }
-        float[] patches = { config.Cascades[0].PatchSize, config.Cascades[1].PatchSize };
-        GpuSurface[] gpuSea = { new(rd, cascades.AsSpan(0, 1), patches), new(rd, cascades, patches) }; // swell; swell + chop
-        foreach (var c in cascades) c.Free();
-
-        var rng = new Random(9);
-        Vec2 Anywhere() => new((float)rng.NextDouble() * 4000 - 2000, (float)rng.NextDouble() * 4000 - 2000);
-        const int samples = 4000, poses = 500;
-        var xzs = Enumerable.Range(0, samples).Select(_ => Anywhere()).ToArray();
-        // The demo boat's hull points (Boat.cs) at random places and headings.
-        var hull = Boat.HullPoints.ToArray();
-        var hullXz = new Vec2[poses * hull.Length];
-        for (int i = 0; i < poses; i++)
-        {
-            var centre = Anywhere();
-            float yaw = (float)rng.NextDouble() * MathF.Tau, cos = MathF.Cos(yaw), sin = MathF.Sin(yaw);
-            for (int j = 0; j < hull.Length; j++)
-                hullXz[i * hull.Length + j] = centre + new Vec2(cos * hull[j].X + sin * hull[j].Y, -sin * hull[j].X + cos * hull[j].Y);
-        }
-        Vec3[] Poses(float[] h) => Enumerable.Range(0, poses).Select(i => HullPose(h.AsSpan(i * hull.Length, hull.Length))).ToArray();
-        static double Rms(IEnumerable<double> v) => Math.Sqrt(v.Average(x => x * x));
-
-        // Every swell component.
-        var c0 = config.Cascades[0];
-        var all = WaveSampler.Select(c0, n, InitialSpectrum.CascadeSeed(0), n * n, out _, window: n / 2 - 1);
-        var full = new WaveSampler { Iterations = 0 };
-        full.Use(0, all, c0.PatchSize, c0.HeightScale, c0.Choppiness, 0.5f * c0.PatchSize / n);
-        full.SetTime(t);
-        double worstTexel = 0, worstFull = 0;
-        for (int i = 0; i < 32; i++)
-        {
-            int x = rng.Next(n), y = rng.Next(n);
-            worstTexel = Math.Max(worstTexel, Math.Abs(full.Sample(new Vec2(x + 0.5f, y + 0.5f) * (c0.PatchSize / n)).Height - gpuSea[0].Texel(0, x, y).Y));
-        }
-        full.Iterations = new WaveSampler().Iterations;
-        for (int i = 0; i < 32; i++) worstFull = Math.Max(worstFull, Math.Abs(full.Sample(xzs[i]).Height - gpuSea[0].Height(xzs[i])));
-        double total = all.Sum(w => (double)w.Amplitude * w.Amplitude);
-        var report = new System.Text.StringBuilder(FormattableString.Invariant(
-            $"all {all.Length} swell components: texels worst {worstTexel * 100:F2} cm, world xz worst {worstFull * 100:F1} cm"));
-
-        int swell = ocean.SampledSwellWaves, chop = ocean.SampledChopWaves;
-        bool ok = worstTexel < 0.01 && worstFull < 0.2;
-        var results = new WaveSample[samples];
-        var hulls = new WaveSample[hullXz.Length];
-        foreach (var (name, sea, rows) in new[]
-        {
-            ("swell", 1, new[] { new[] { swell }, new[] { swell / 4 }, new[] { swell / 2 }, new[] { 2 * swell } }),
-            ("swell + chop", 2, new[] { new[] { swell, chop }, new[] { swell, 0 } }),
-        })
-        {
-            var gpu = xzs.Select(gpuSea[sea - 1].Height).ToArray();
-            var gpuPoses = Poses(hullXz.Select(gpuSea[sea - 1].Height).ToArray());
-            double heaveRms = Rms(gpuPoses.Select(p => (double)p.X)), tiltRms = Rms(gpuPoses.SelectMany(p => new double[] { p.Y, p.Z }));
-            report.Append(FormattableString.Invariant(
-                $"; {name}: GPU RMS height {Rms(gpu.Select(h => (double)h)) * 100:F0} cm, boat heave {heaveRms * 100:F0} cm, pitch/roll {tiltRms:F1} deg"));
-            foreach (var counts in rows)
-            {
-                var watch = Stopwatch.StartNew();
-                var sampler = new WaveSampler();
-                sampler.Configure(config, counts);
-                double selectMs = watch.Elapsed.TotalMilliseconds;
-                sampler.SetTime(t);
-                sampler.Sample(xzs, results);
-                var errors = results.Select((r, i) => (double)(r.Height - gpu[i])).ToArray();
-                sampler.Sample(hullXz, hulls);
-                var poseErrors = Poses(hulls.Select(h => h.Height).ToArray()).Select((p, i) => p - gpuPoses[i]).ToArray();
-                double heave = Rms(poseErrors.Select(p => (double)p.X)), tilt = Rms(poseErrors.SelectMany(p => new double[] { p.Y, p.Z }));
-                for (int i = 0; i < 100; i++) sampler.Sample(xzs.AsSpan(0, 300), results.AsSpan(0, 300));
-                watch.Restart();
-                for (int i = 0; i < 100; i++) sampler.Sample(xzs.AsSpan(0, 300), results.AsSpan(0, 300));
-                double batchMs = watch.Elapsed.TotalMilliseconds / 100;
-                double kept = all.Take(counts[0]).Sum(w => (double)w.Amplitude * w.Amplitude);
-                report.Append(FormattableString.Invariant(
-                    $"; {string.Join("+", counts)} components ({kept / total * 100:F0} % of the swell energy): RMS {Rms(errors) * 100:F0} cm, max {errors.Max(Math.Abs) * 100:F0} cm, boat heave {heave * 100:F0} cm, pitch/roll {tilt:F1} deg, selection {selectMs:F0} ms, 300 samples {batchMs:F2} ms"));
-                // The ocean's own counts must keep a boat within a fifth of the heave and half the pitch/roll it feels.
-                if (counts[0] == swell && (counts.Length == 1 || counts[1] == chop)) ok &= heave < 0.2 * heaveRms && tilt < 0.5 * tiltRms;
-            }
-        }
-        return (ok, report.ToString());
-    }
-
-    /// <summary>Heave (m), pitch and roll (degrees) of the least-squares plane through water heights under the boat's hull points, as the boat fits it.</summary>
-    public static Vec3 HullPose(ReadOnlySpan<float> heights)
-    {
-        var pose = Ocean.Core.Floating.PlaneFit.Fit(Boat.HullPoints, heights, stackalloc float[heights.Length]);
-        return new(pose.Heave, Mathf.RadToDeg(pose.Pitch), Mathf.RadToDeg(pose.Roll));
-    }
-
     static (bool, string) MipConstant(OceanPipelines p)
     {
         const int n = 64;
@@ -253,18 +137,21 @@ internal static class GpuChecks
         int mips = RdResources.MipCount(n);
         int total = 0;
         for (int m = 0; m < mips; m++) total += (n >> m) * (n >> m) * 4;
-        // The shader downsamples a cascade's three chains at once: one texture each, each holding its own constant.
-        var constants = new[] { new[] { 0.25f, -0.5f, 0.75f, 1.0f }, new[] { -1.0f, 0.5f, 0.125f, 2.0f }, new[] { 0.0f, 1.5f, -0.25f, 0.5f } };
+        // WHY: The shader downsamples a cascade's three chains at once: one texture each, each holding its own constant.
+        var constants = new[] { new[] { 0.25f, -0.5f, 0.75f, 1.0f }, [-1.0f, 0.5f, 0.125f, 2.0f], [0.0f, 1.5f, -0.25f, 0.5f] };
         var tex = new Rid[3];
         var views = new List<Rid>[3];
         for (int t = 0; t < 3; t++)
         {
             tex[t] = RdResources.CreateTexture(rd, n, n, RenderingDevice.DataFormat.R16G16B16A16Sfloat, mips,
                 RdResources.Sampled | RenderingDevice.TextureUsageBits.CanUpdateBit);
-            var data = new float[total]; // the update covers every level: the constant in level 0, zeros below
+            // WHY: the update covers every level: the constant in level 0, zeros below
+            var data = new float[total];
             for (int i = 0; i < n * n * 4; i++) data[i] = constants[t][i % 4];
-            rd.TextureUpdate(tex[t], 0, HalfBytes(data));
-            views[t] = new List<Rid>();
+            var bytes = new byte[data.Length * 2];
+            for (int i = 0; i < data.Length; i++) BitConverter.TryWriteBytes(bytes.AsSpan(i * 2), (Half)data[i]);
+            rd.TextureUpdate(tex[t], 0, bytes);
+            views[t] = [];
             for (int m = 0; m < mips; m++) views[t].Add(RdResources.MipView(rd, tex[t], m));
         }
         var sets = new List<Rid>();
@@ -288,7 +175,7 @@ internal static class GpuChecks
         bool complete = true;
         for (int t = 0; t < 3; t++)
         {
-            // texture_get_data returns every mip level, largest first.
+            // WHY: texture_get_data returns every mip level, largest first.
             float[] all = Halves(rd.TextureGetData(tex[t], 0));
             for (int i = n * n * 4; i < all.Length; i++) worst = Math.Max(worst, Math.Abs(all[i] - constants[t][i % 4]));
             complete &= all.Length > n * n * 4;
@@ -320,13 +207,6 @@ internal static class GpuChecks
     {
         var b = new byte[f.Length * 4];
         Buffer.BlockCopy(f, 0, b, 0, b.Length);
-        return b;
-    }
-
-    static byte[] HalfBytes(float[] f)
-    {
-        var b = new byte[f.Length * 2];
-        for (int i = 0; i < f.Length; i++) BitConverter.TryWriteBytes(b.AsSpan(i * 2), (Half)f[i]);
         return b;
     }
 }

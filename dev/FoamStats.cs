@@ -1,10 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Godot;
-using Ocean.Foam;
 
-namespace OceanDev;
+namespace Ocean;
 
 /// <summary>Foam field measurements over the near field's central 128 m x 128 m (section 9.6).</summary>
 internal readonly record struct FoamMeasure(double Whitecaps, double Trails, double Anisotropy)

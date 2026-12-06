@@ -1,0 +1,29 @@
+<!-- Shared standard, csharp layer (D:/Programming/GameDev/architecture); edit it there, then re-vendor.
+     Every C# project imports it, directly or through godot/Godot.props:
+       <Import Project="standards/csharp/CSharp.props" />  (path relative to the csproj) -->
+<Project>
+  <PropertyGroup>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- One set of usings everywhere: a Godot game and its tests compile the same Core files. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- IDE0005 (unused usings) only reports in the build with this on; CS1591 is the missing-doc noise it brings. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS1572;CS1574;CS1734</NoWarn>
+    <!-- check.ps1 -Strict passes StandardsStrict=true: warnings are fine on a branch, never on main. -->
+    <TreatWarningsAsErrors Condition="'$(StandardsStrict)' == 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Out of the implicit set: System.Threading.Timer clashes with Godot.Timer, Http is never used. Off in every
+         project, not only Godot ones, so a game and its tests resolve names the same way. -->
+    <Using Remove="System.Threading" />
+    <Using Remove="System.Net.Http" />
+    <!-- The vendored standard holds the analyzer's source and GuardTests.cs; no project compiles them by glob. -->
+    <Compile Remove="$(MSBuildThisFileDirectory)../**/*.cs" />
+    <!-- Latest. If a build ever shows CS9057, this analyzer is newer than the SDK's compiler: update .NET. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <!-- Rules ARCH001-020 (analyzers/ArchRules.Analyzers/README.md), prebuilt so builds stay fast. -->
+    <Analyzer Include="$(MSBuildThisFileDirectory)../analyzers/dist/ArchRules.Analyzers.dll" />
+  </ItemGroup>
+</Project>

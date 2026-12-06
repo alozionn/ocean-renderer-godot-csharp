@@ -1,4 +1,244 @@
+# Shared standard, csharp layer (D:/Programming/GameDev/architecture). install.ps1 writes the project's .editorconfig
+# from the layers, then keeps the project's own block (overrides and baseline) below its marker. Edit it at the source.
 root = true
 
 [*]
 charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,csproj,props,targets,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+max_line_length = 120
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = when_multiline:silent
+csharp_style_var_for_built_in_types = true:silent
+csharp_style_var_when_type_is_apparent = true:silent
+csharp_style_var_elsewhere = true:silent
+dotnet_style_qualification_for_field = false:silent
+
+# What agents leave behind: unused and unreachable code, needless casts and assignments.
+dotnet_diagnostic.IDE0005.severity = warning   # unused using
+dotnet_diagnostic.IDE0035.severity = warning   # unreachable code
+dotnet_diagnostic.IDE0051.severity = warning   # unused private member
+dotnet_diagnostic.IDE0052.severity = warning   # private member written but never read
+dotnet_diagnostic.IDE0059.severity = warning   # value assigned and never used
+dotnet_diagnostic.IDE0060.severity = warning   # unused parameter
+dotnet_diagnostic.IDE0004.severity = warning   # unnecessary cast
+dotnet_diagnostic.IDE0161.severity = warning   # file-scoped namespace
+dotnet_diagnostic.IDE0001.severity = suggestion
+dotnet_diagnostic.IDE0002.severity = suggestion
+
+# Modern syntax: the shorter current form. check.ps1 on a branch rewrites these itself (dotnet format style).
+dotnet_diagnostic.IDE0090.severity = warning   # new() when the type is known
+dotnet_diagnostic.IDE0028.severity = warning   # collection initializer
+dotnet_diagnostic.IDE0300.severity = warning   # collection expression [..] for arrays
+dotnet_diagnostic.IDE0301.severity = warning   # [] for an empty collection
+dotnet_diagnostic.IDE0303.severity = warning   # [..] instead of Create()
+dotnet_diagnostic.IDE0304.severity = warning   # [..] instead of a builder
+dotnet_diagnostic.IDE0066.severity = warning   # switch expression
+dotnet_diagnostic.IDE0078.severity = warning   # patterns: x is > 0 and < 10
+dotnet_diagnostic.IDE0083.severity = warning   # x is not T
+dotnet_diagnostic.IDE0019.severity = warning   # x is T t instead of as + null check
+dotnet_diagnostic.IDE0020.severity = warning   # x is T t instead of is + cast
+dotnet_diagnostic.IDE0038.severity = warning   # same, the other shape
+dotnet_diagnostic.IDE0041.severity = warning   # x is null
+dotnet_diagnostic.IDE0056.severity = warning   # a[^1]
+dotnet_diagnostic.IDE0057.severity = warning   # s[1..4]
+dotnet_diagnostic.IDE0029.severity = warning   # x ?? y
+dotnet_diagnostic.IDE0030.severity = warning   # x ?? y (nullable value types)
+dotnet_diagnostic.IDE0270.severity = warning   # x ?? throw
+dotnet_diagnostic.IDE0031.severity = warning   # x?.y
+dotnet_diagnostic.IDE0074.severity = warning   # x ??= y
+dotnet_diagnostic.IDE0054.severity = warning   # x += y
+dotnet_diagnostic.IDE0075.severity = warning   # simplify a conditional
+dotnet_diagnostic.IDE0063.severity = warning   # using var x = ...;
+dotnet_diagnostic.IDE0032.severity = warning   # auto-property
+# Not IDE0305 ([.. xs.Where(...)] for .ToList()): the LINQ chain reads better as it is.
+
+# Noise for a game codebase.
+dotnet_diagnostic.CA1822.severity = none       # "could be static": Godot callbacks and views read better as instance
+dotnet_diagnostic.CA1716.severity = none       # identifiers that are keywords in VB
+dotnet_diagnostic.CA1707.severity = none       # underscores in test names
+dotnet_diagnostic.CA1805.severity = none       # explicit default initialisers
+dotnet_diagnostic.CA1515.severity = none       # make public types internal (Godot needs public scripts)
+dotnet_diagnostic.CA1002.severity = none
+dotnet_diagnostic.CA1062.severity = none
+dotnet_diagnostic.CS1591.severity = none
+dotnet_diagnostic.CA1852.severity = none       # seal internal types
+dotnet_diagnostic.CA1725.severity = none       # parameter names matching the base (Godot overrides)
+dotnet_diagnostic.CA1859.severity = none       # concrete return types for speed
+dotnet_diagnostic.CA1711.severity = none       # type-name suffixes like Stack, Collection
+dotnet_diagnostic.CA1826.severity = none       # indexer instead of First()
+dotnet_diagnostic.CA1051.severity = none       # public fields (Godot exports, plain data)
+dotnet_diagnostic.CA1036.severity = none       # comparison operators for every IComparable
+dotnet_diagnostic.CA1861.severity = none       # constant array arguments (test data reads better inline)
+dotnet_diagnostic.CA1001.severity = none       # Godot nodes are IDisposable; the tree owns them
+# Kept on purpose: CA1305/CA1310 (culture: a "ro" locale must not change how numbers parse or save).
+
+# Code-shape rules (analyzers/ArchRules.Analyzers). Defaults live in the analyzer; listed here so they are visible.
+arch.min_body_lines = 3
+arch.max_lambda_lines = 4
+arch.inline_single_caller_lines = 5
+arch.max_body_lines = 250
+arch.max_functions_per_file = 10
+arch.max_line_length = 120
+arch.file_warn_lines = 500
+arch.file_error_lines = 1200
+arch.allowed_override_namespaces = Godot, R3, System
+arch.pure_folders = Core
+arch.comment_tags = WHY, REF
+
+# Primary constructors in pure code only: Godot nodes need a parameterless constructor.
+[**/Core/**.cs]
+dotnet_diagnostic.IDE0290.severity = warning
+
+# Tests: many short, named cases in one file are the point.
+[tests/**.cs]
+dotnet_diagnostic.ARCH001.severity = none
+dotnet_diagnostic.ARCH009.severity = none
+arch.max_functions_per_file = 60
+
+# Shared standard, godot layer: appended after the csharp layer for Godot projects.
+
+# Godot plugins are not ours to fix.
+[addons/**]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
+
+# Vendored code: not ours to fix here (the standard itself and standards.json "ignore").
+[standards/**]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
+
+# ==== project: this project's own settings, kept by install.ps1. Every setting says why, on its line.
+[ocean/Core/Parameters/Parameter*.cs]
+dotnet_diagnostic.CA1720.severity = none  # Float/Int name the kind of knob a UI draws (ParameterKind, the factories); not a type leak
+[ocean/Core/Gpu/PushConstantLayout.cs]
+dotnet_diagnostic.CA1720.severity = none  # PushField.Float/Int name GLSL push-constant field types, the point of the enum
+
+# ---- baseline: code that broke a rule when the rule arrived. Shrink it; check.ps1 -Strict fails if it grows.
+[demo/environment/SkyRig.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+[demo/props/IslandTerrain.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[demo/props/WaterProps.cs]
+dotnet_diagnostic.ARCH012.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[demo/ui/ParameterPanel.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[dev/AssetPrep.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[dev/Captures.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH004.severity = suggestion
+[dev/DevHarness.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[dev/DevHarness.Runs.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[dev/FoamStats.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+dotnet_diagnostic.ARCH019.severity = suggestion
+[dev/GpuChecks.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[dev/GpuChecks.WaterSampler.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[dev/GpuSurface.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/Core/Bodies/WaterBody.cs]
+dotnet_diagnostic.ARCH012.severity = suggestion
+[ocean/Core/Floating/PlaneFit.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/Core/Foam/FoamDetail.cs]
+dotnet_diagnostic.ARCH012.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/Core/Mesh/RingLayout.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/Core/Parameters/Parameter.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH012.severity = suggestion
+[ocean/Core/Parameters/Parameter.Kinds.cs]
+dotnet_diagnostic.ARCH012.severity = suggestion
+[ocean/Core/Sampling/WaveSampler.cs]
+dotnet_diagnostic.ARCH012.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/Core/Sampling/WaveSampler.Sampling.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH012.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/Core/Shore/BodyLayer.cs]
+dotnet_diagnostic.ARCH012.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/Core/Shore/BodyLayer.Fold.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH012.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/Core/Shore/SeaFloor.cs]
+dotnet_diagnostic.ARCH012.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/floating/Floater.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/foam/OceanFoamField.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/Ocean.Bodies.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+[ocean/Ocean.Config.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+[ocean/Ocean.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH018.severity = suggestion
+[ocean/Ocean.Shore.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+[ocean/Ocean.Water.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+[ocean/OceanParameters.cs]
+dotnet_diagnostic.ARCH012.severity = suggestion
+[ocean/OceanParameters.Surface.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[ocean/simulation/RdResources.cs]
+dotnet_diagnostic.ARCH001.severity = suggestion
+dotnet_diagnostic.ARCH012.severity = suggestion
+[ocean/surface/OceanMesh.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[tests/Ocean.Tests/BodyTests.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[tests/Ocean.Tests/ConfigTests.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+[tests/Ocean.Tests/FftTests.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[tests/Ocean.Tests/FoamTests.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+[tests/Ocean.Tests/ParameterTests.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+[tests/Ocean.Tests/PlaneFitTests.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[tests/Ocean.Tests/PushConstantTests.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+[tests/Ocean.Tests/SchedulerTests.cs]
+dotnet_diagnostic.ARCH013.severity = suggestion
+[tests/Ocean.Tests/SeaFloorTests.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion
+[tests/Ocean.Tests/WaveSamplerTests.cs]
+dotnet_diagnostic.ARCH004.severity = suggestion
+dotnet_diagnostic.ARCH013.severity = suggestion

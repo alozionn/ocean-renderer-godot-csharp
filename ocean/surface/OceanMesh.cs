@@ -1,21 +1,24 @@
-using System;
 using Godot;
-using Ocean.Core.Mesh;
 
-namespace Ocean.Surface;
+namespace Ocean;
 
 /// <summary>Builds the camera-centred ring grid as an ArrayMesh.</summary>
 internal static class OceanMesh
 {
     public const float SnapStep = 0.25f;
     public const int LinearRings = 32;
-    // The outermost ring is pushed out this many times further: a skirt of flat, fogged water out to the horizon, so a
-    // high camera sees no strip of sky under it. The waves have faded out long before (fade_swell).
+    /// <summary>
+    /// The outermost ring is pushed out this many times further: a skirt of flat, fogged water out to the horizon, so
+    /// a high camera sees no strip of sky under it. The waves have faded out long before (fade_swell).
+    /// </summary>
     const float Skirt = 4f;
-    // Room around the grid for the waves' displacement (m).
+    /// <summary>Room around the grid for the waves' displacement (m).</summary>
     const float ReachXz = 32f, ReachY = 64f;
 
-    /// <summary>Linear rings at <see cref="SnapStep"/> spacing out to 8 m, then geometric to <paramref name="outerHalfSize"/>, then the skirt.</summary>
+    /// <summary>
+    /// Linear rings at <see cref="SnapStep"/> spacing out to 8 m, then geometric to
+    /// <paramref name="outerHalfSize"/>, then the skirt.
+    /// </summary>
     public static ArrayMesh Create(int rings, float outerHalfSize)
     {
         var (positions, indices) = RingLayout.Build(rings, LinearRings, SnapStep, outerHalfSize);
@@ -31,7 +34,10 @@ internal static class OceanMesh
         arrays[(int)Mesh.ArrayType.Vertex] = vertices;
         arrays[(int)Mesh.ArrayType.Index] = indices;
         float xz = outerHalfSize * Skirt + ReachXz;
-        var mesh = new ArrayMesh { CustomAabb = new Aabb(new Vector3(-xz, -ReachY, -xz), new Vector3(2 * xz, 2 * ReachY, 2 * xz)) };
+        var mesh = new ArrayMesh
+        {
+            CustomAabb = new Aabb(new Vector3(-xz, -ReachY, -xz), new Vector3(2 * xz, 2 * ReachY, 2 * xz)),
+        };
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
     }

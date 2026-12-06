@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Ocean.Simulation;
+namespace Ocean;
 
 /// <summary>Loads and frees every compute shader and pipeline of the ocean (pipelines before shaders).</summary>
 internal sealed class OceanPipelines
