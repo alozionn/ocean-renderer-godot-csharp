@@ -72,8 +72,8 @@ Write-Host "build warnings: $script:warnings$(if (-not $Strict -and $script:warn
 $long = $code | ForEach-Object { [pscustomobject]@{ f = Rel $_.FullName; n = @(Get-Content $_.FullName).Count } } |
     Where-Object { $_.n -gt 500 } | Sort-Object n -Descending
 foreach ($l in $long) { Write-Host ("long file     {0,5}  {1}" -f $l.n, $l.f) -ForegroundColor Yellow }
-if (Test-Path game) {
-    Get-ChildItem game -Recurse -Directory | Where-Object { -not (Ignored (Rel $_.FullName)) } | ForEach-Object {
+if (Test-Path src) {
+    Get-ChildItem src -Recurse -Directory | Where-Object { -not (Ignored (Rel $_.FullName)) } | ForEach-Object {
         $n = @(Get-ChildItem $_.FullName -File | Where-Object { $_.Extension -notin '.uid', '.import' }).Count
         $sub = @(Get-ChildItem $_.FullName -Directory).Count
         if ($n -gt 0 -and $n -lt 3 -and $sub -eq 0) { Write-Host "small folder  $n files  $(Rel $_.FullName)" -ForegroundColor Yellow }

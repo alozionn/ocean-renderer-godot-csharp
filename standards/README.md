@@ -9,7 +9,7 @@ version it was checked against.
 | `general/` | `AGENTS.md`: how we work, in any language (layout, naming, determinism, check, review, deviations). |
 | `csharp/` | `AGENTS.md`, `CSharp.props` (analyzers, banned APIs, warnings-as-errors on `main`), `csharp.editorconfig`, `BannedSymbols.txt`. |
 | `godot/` | `AGENTS.md`, `Godot.props` (imports the C# layer), `godot.editorconfig`, `GuardTests.cs` (project shape). |
-| `analyzers/` | `ArchRules.Analyzers`: the code-shape rules (ARCH001-020) as a Roslyn analyzer; `dist/` holds the built dll projects load. |
+| `analyzers/` | `ArchRules.Analyzers`: the code-shape rules (ARCH002-022) as a Roslyn analyzer; `dist/` holds the built dll projects load. |
 | `tools/` | `check.ps1`, `install.ps1`, `survey.ps1`, `vendor.ps1`, git `hooks/`. |
 | `projects.json` | The projects that vendor this, for `survey.ps1`. |
 

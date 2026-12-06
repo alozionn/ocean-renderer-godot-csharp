@@ -66,14 +66,23 @@ public sealed class ForwardingRulesAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
         var only = body is BlockSyntax { Statements.Count: 1 } block ? block.Statements[0] : body;
-        return only switch
+        return Unwrapped(only switch
         {
             ArrowExpressionClauseSyntax arrow => arrow.Expression,
             ReturnStatementSyntax ret => ret.Expression,
             ExpressionStatementSyntax statement => statement.Expression,
             _ => null,
-        };
+        });
     }
+
+    /// <summary><c>await</c>, a cast or parentheses around the call change nothing: it still only forwards.</summary>
+    private static ExpressionSyntax? Unwrapped(ExpressionSyntax? expression) => expression switch
+    {
+        AwaitExpressionSyntax wait => Unwrapped(wait.Expression),
+        CastExpressionSyntax cast => Unwrapped(cast.Expression),
+        ParenthesizedExpressionSyntax parens => Unwrapped(parens.Expression),
+        _ => expression,
+    };
 
     /// <summary>
     /// The own method or property the expression calls, when the call adds no logic: its receiver and arguments are

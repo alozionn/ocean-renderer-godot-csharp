@@ -6,19 +6,25 @@ The Godot layer, on top of `general/AGENTS.md` and `csharp/AGENTS.md`. The game'
 ## Layout
 
 ```
-game/
-  features/<Feature>/     one folder per feature: its rules, state, commands, events, views, scenes, shaders
+src/                      all hand-written game code starts here
+  features/<Feature>/     one folder per feature: its rules, state, commands, events, views, scenes, shaders, tests
     Core/                 the feature's pure rules (compiled into the tests too)
+    <Feature>Tests.cs     the feature's tests, next to what they test
   shared/                 what several features really use (session, content, save, window stack, ui kit)
     <Area>/Core/          pure shared pieces
+    <Area>Tests.cs        tests of that area
   dev/                    dev flags, tours, demos, capture
-tests/<Project>.Tests/    one test file per feature, plus GuardTests
+tests/<Project>.Tests/    the test project: fixtures, GuardTests and tests that span the whole project
 tools/                    converters and scripts (tools/check.ps1 is the one entry point)
 docs/decisions/<area>.md  decisions, open questions, what's left
 content/ data/ assets/    data, generated packs, art (assets are referenced by key from data, not by path in code)
 ```
 
-- **[checked]** `game/` holds only `features/`, `shared/`, `dev/` and the main scene.
+- **[checked]** `src/` holds only `features/`, `shared/`, `dev/` and the main scene. `addons/` and `project.godot`
+  stay in the root because Godot requires it.
+- Tests live beside the code they test as `*Tests.cs`: `Godot.props` keeps them out of the game build, and the test
+  csproj compiles them with `<Compile Include="../../src/**/*Tests.cs" LinkBase="src" />`. Only fixtures and tests
+  that read the whole project (guards, localization) stay in `tests/`.
 - **[checked]** The root holds only known entries (`GuardTests`; extra ones are listed in `standards.json`
   `rootAllow`).
 - The session pattern: `GameSession` (in `shared/Session/Core`) dispatches; each feature adds a partial
@@ -28,7 +34,7 @@ content/ data/ assets/    data, generated packs, art (assets are referenced by k
 
 ## Playable by agents
 
-- Dev flags come after `--` on the Godot command line, are parsed in `game/dev/`, are permanent and are listed in the
+- Dev flags come after `--` on the Godot command line, are parsed in `src/dev/`, are permanent and are listed in the
   README. Every game has at least `--fresh` (ignore the save), `--slot N` (agents use 7, slot 1 is the player's),
   `--seed N`, `--shot path.png` (screenshot and quit) and `--tour` (drive every screen through real input, exit 1 on a
   failed step). `standards.json` `tours` lists the runs `check.ps1 -Strict` makes, always with `--fresh --slot 7`. Add

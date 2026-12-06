@@ -9,7 +9,7 @@ namespace Standards;
 /// <summary>Project-shape rules that a test can hold. Each failure names the offending entries.</summary>
 public partial class GuardTests
 {
-    static readonly string[] GameFolders = ["features", "shared", "dev"];
+    static readonly string[] SrcFolders = ["features", "shared", "dev"];
     static readonly System.Text.RegularExpressions.Regex ProjectFile = new(@"\.(csproj|sln|slnx)$");
 
     static readonly string[] RootAllowed =
@@ -19,19 +19,19 @@ public partial class GuardTests
         "global.json", "vendor.json", "vendor.ps1", "standards.json", "featureflags.json", "local.settings.json",
         "override.cfg", ".editorconfig", ".gitignore", ".gitattributes",
         ".config", ".claude", ".godot", ".git", ".scratch", ".vs", ".vscode", ".idea", "bin", "obj",
-        "game", "tests", "tools", "docs", "assets", "addons", "content", "data", "standards", "demo", "dev",
+        "src", "tests", "tools", "docs", "assets", "addons", "content", "data", "standards", "demo", "dev",
     ];
 
     [Test]
-    public void GameFolderIsFeaturesSharedDev()
+    public void SrcFolderIsFeaturesSharedDev()
     {
-        var game = Path.Combine(Root, "game");
-        if (!Directory.Exists(game)) return;
-        var bad = Directory.GetDirectories(game)
+        var src = Path.Combine(Root, "src");
+        if (!Directory.Exists(src)) return;
+        var bad = Directory.GetDirectories(src)
             .Select(Path.GetFileName)
-            .Where(d => !GameFolders.Contains(d))
-            .Select(d => $"game/{d} (only features/, shared/, dev/: no layer folders)");
-        Fail(bad, "unexpected folders in game/");
+            .Where(d => !SrcFolders.Contains(d))
+            .Select(d => $"src/{d} (only features/, shared/, dev/: no layer folders)");
+        Fail(bad, "unexpected folders in src/");
     }
 
     [Test]

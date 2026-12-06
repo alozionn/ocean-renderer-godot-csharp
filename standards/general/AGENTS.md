@@ -29,8 +29,10 @@ reader (human or agent) opens one folder instead of five.
 - **Shared code must be earned:** something moves to `shared/` when a second feature actually needs it.
 - **Pure core, imperative shell:** each feature's rules live in a `Core/` folder with no engine, clock, console or I/O
   (**[checked]** in C#: ARCH011). Time, randomness and output come in and go out through the shell.
-- Tests: one test file per feature, named after it. Notes and decisions: `docs/decisions/<area>.md`. Throwaway output
-  (screenshots, logs, run reports): `.scratch/` (ignored).
+- Tests: one test file per feature, named after it, inside the feature's folder, so deleting the feature deletes
+  its tests. Only tests that span the whole project live in a separate test folder.
+- Notes and decisions: `docs/decisions/<area>.md`. Throwaway output (screenshots, logs, run reports): `.scratch/`
+  (ignored).
 - **[checked]** The repo root stays clean: README, AGENTS/CLAUDE, PLAN/DESIGN/ROADMAP, project and config files.
 
 ## 3. Fewer names, fewer hops
@@ -38,14 +40,15 @@ reader (human or agent) opens one folder instead of five.
 Every function, file and folder is a name to learn and a place to jump to. Fewer, fuller ones keep a feature in one
 reading. The C# analyzer holds the numbers (`csharp/AGENTS.md`); the intent is the same in any language:
 
-- **No pass-through code:** no function that only forwards a call, no interface with one implementation (unless the
-  tests need the seam), no wrapper around a library. Call the thing directly. If an operation has to be done, do it
-  there and move on: one-liners are fine as `=>`, a helper with one caller is inlined (**[checked]** in C#:
-  ARCH001, ARCH018-020). A block-bodied function is long enough to be worth its name.
+- **No pass-through code:** a function earns its name by doing work, not by renaming a call. No function that only
+  forwards a call, no interface with one implementation (unless the tests need the seam), no wrapper around a library.
+  At most one hop between where something is triggered and where the work happens: a handler that sends a command is
+  fine, a function that calls a function that calls the command is not (**[checked]** in C#: ARCH018, ARCH020,
+  ARCH022). A short function that does real work is fine at any length.
 - **No role names:** no `*Manager`, `*Service`, `*Helper`, `*Util`, `*Facade`, `*Wrapper`, `*Controller`,
   `*Provider`. If a name needs one, the code has no clear owner.
-- **Few parameters, few locals:** a long parameter list wants a record; a function juggling many locals is two
-  functions where the data changes hands.
+- **Few parameters:** a long parameter list wants a record. Keep a function's own state small enough to hold in your
+  head; that is judgment, not a count.
 - **Files:** split a long file along sub-features, never into `Part1/Part2`. A folder needs about 3 files.
 - **Data-oriented:** state is plain records and collections, content is data, behaviour is a small vocabulary in code
   keyed by data. No inheritance trees of our own; prefer composition.
@@ -64,6 +67,15 @@ Anything an agent can reproduce, it can assert. Anything it can see, it can chec
   screenshot, and run a **tour** that drives every screen through real input and exits 1 on a failed step.
 - **Look at what you built.** Screenshot every screen touched and compare it side by side with the mockup; fix what
   differs before reporting. Art changes are signalled by the user, so a screenshot never fails a build.
+- **Every action has an analytics key.** Whatever changes the state (a player action, a level being generated, an
+  enemy's turn) is one command type with a stable key: its type name in snake_case, or `[Analytics("key")]` to keep
+  the old key through a rename; noise opts out visibly with `[Analytics(Skip = true)]`. **[checked]** A guard test
+  compares the keys with the committed `src/shared/Analytics/keys.txt` and fails on a key that is new, missing or
+  gone, and on a command or event field that can't be logged (strings, numbers, bools, enums, and records and lists of
+  those).
+  One sink in `shared/Analytics` writes commands, their results and events as JSONL; it is off unless a dev flag or a
+  player setting turns it on, and nothing leaves the machine until that is decided. With the seed, the command log
+  replays a run: that is the bug report.
 
 ## 5. Feature flags
 
