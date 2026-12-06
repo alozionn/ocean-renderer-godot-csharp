@@ -13,12 +13,11 @@ public static class ReferenceFft
         {
             for (int j = 0; j < half; j++)
             {
-                Complex u = line[j], v = line[j + half];
                 int k = j & (span - 1);
-                Complex w = Complex.FromPolarCoordinates(1, Math.PI * k / span);
+                Complex vw = line[j + half] * Complex.FromPolarCoordinates(1, Math.PI * k / span);
                 int dst = ((j - k) << 1) + k;
-                next[dst] = u + v * w;
-                next[dst + span] = u - v * w;
+                next[dst] = line[j] + vw;
+                next[dst + span] = line[j] - vw;
             }
             Array.Copy(next, line, n);
         }

@@ -1,10 +1,13 @@
 using System.Buffers.Binary;
+using System.Numerics;
 
 namespace Ocean;
 
 public enum PushField { Float, Int, UInt, Vec2, IVec2, Vec4 }
 
-/// <summary>std430 push-constant block layout with offsets by field name. Blocks must be padded to a multiple of 16 bytes.</summary>
+/// <summary>
+/// std430 push-constant block layout with offsets by field name. Blocks must be padded to a multiple of 16 bytes.
+/// </summary>
 public sealed class PushConstantLayout
 {
     readonly Dictionary<string, int> _offsets = [];
@@ -25,17 +28,22 @@ public sealed class PushConstantLayout
         }
         Fields = list;
         Size = offset;
-        if (Size % 16 != 0) throw new InvalidOperationException($"Push-constant block of {Size} bytes is not a multiple of 16.");
+        if (Size % 16 != 0)
+            throw new InvalidOperationException($"Push-constant block of {Size} bytes is not a multiple of 16.");
     }
 
     /// <summary>std430 size, which is also the alignment for these types.</summary>
-    public static int SizeOf(PushField t) => t switch { PushField.Vec2 or PushField.IVec2 => 8, PushField.Vec4 => 16, _ => 4 };
+    public static int SizeOf(PushField t) =>
+        t switch { PushField.Vec2 or PushField.IVec2 => 8, PushField.Vec4 => 16, _ => 4 };
 
     public byte[] CreateBuffer() => new byte[Size];
 
-    public void Set(byte[] b, string name, float v) => BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(_offsets[name]), v);
-    public void Set(byte[] b, string name, int v) => BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(_offsets[name]), v);
-    public void Set(byte[] b, string name, uint v) => BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(_offsets[name]), v);
+    public void Set(byte[] b, string name, float v) =>
+        BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(_offsets[name]), v);
+    public void Set(byte[] b, string name, int v) =>
+        BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(_offsets[name]), v);
+    public void Set(byte[] b, string name, uint v) =>
+        BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(_offsets[name]), v);
 
     public void Set(byte[] b, string name, float x, float y)
     {
@@ -51,12 +59,12 @@ public sealed class PushConstantLayout
         BinaryPrimitives.WriteInt32LittleEndian(s[4..], y);
     }
 
-    public void Set(byte[] b, string name, float x, float y, float z, float w)
+    public void Set(byte[] b, string name, Vector4 v)
     {
         var s = b.AsSpan(_offsets[name]);
-        BinaryPrimitives.WriteSingleLittleEndian(s, x);
-        BinaryPrimitives.WriteSingleLittleEndian(s[4..], y);
-        BinaryPrimitives.WriteSingleLittleEndian(s[8..], z);
-        BinaryPrimitives.WriteSingleLittleEndian(s[12..], w);
+        BinaryPrimitives.WriteSingleLittleEndian(s, v.X);
+        BinaryPrimitives.WriteSingleLittleEndian(s[4..], v.Y);
+        BinaryPrimitives.WriteSingleLittleEndian(s[8..], v.Z);
+        BinaryPrimitives.WriteSingleLittleEndian(s[12..], v.W);
     }
 }

@@ -43,7 +43,8 @@ internal static class GpuChecks
         {
             int x = rng.Next(n), y = rng.Next(n);
             if (s < 8) { x = rng.Next(1, 12); y = rng.Next(1, 12); } // include the energetic low frequencies
-            var cpu = InitialSpectrum.Texel(x, y, n, c.PatchSize, c.WindSpeed, Mathf.DegToRad(c.WindDirection), c.Fetch, c.Suppression, InitialSpectrum.CascadeSeed(0));
+            var spectrum = new WaveSpectrum(c.PatchSize, c.WindSpeed, Mathf.DegToRad(c.WindDirection), c.Fetch, c.Suppression);
+            var cpu = InitialSpectrum.Texel(x, y, n, spectrum, InitialSpectrum.CascadeSeed(0));
             int o = (y * n + x) * 4;
             var g = new System.Numerics.Vector4(gpu[o], gpu[o + 1], gpu[o + 2], gpu[o + 3]);
             float norm = cpu.Length();

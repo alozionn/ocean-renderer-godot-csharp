@@ -1,4 +1,3 @@
-#nullable enable
 using System.Numerics;
 
 namespace Ocean;
@@ -14,7 +13,9 @@ public sealed class WaterBody
 {
     /// <summary>World xz of the footprint's centre.</summary>
     public Vector2 Position { get; set; }
-    /// <summary>Rotation about +y in radians, as Godot's yaw: 0 puts the length along world +x, positive turns +x towards −z.</summary>
+    /// <summary>
+    /// Rotation about +y in radians, as Godot's yaw: 0 puts the length along world +x, positive turns +x towards −z.
+    /// </summary>
     public float Heading { get; set; }
     /// <summary>Footprint size along the heading (m).</summary>
     public float Length { get; set; } = 1f;
@@ -22,25 +23,28 @@ public sealed class WaterBody
     public float Beam { get; set; } = 1f;
     /// <summary>Corner radius (m), up to half the shorter side: 0 a sharp box, Beam / 2 a capsule.</summary>
     public float Rounding { get; set; }
-    /// <summary>Height of its top above sea level (m). Negative: a submerged rock or reef the waves break over.</summary>
+    /// <summary>Height of its top above sea level (m). Negative: a submerged rock or reef.</summary>
     public float Top { get; set; } = 1f;
     /// <summary>
     /// How far below sea level it reaches (m). Infinity (the default): it stands on the sea bed and is ground to the
-    /// water. Finite (a hull): where the water is deeper, waves keep running under it, so a moored boat still rides them.
+    /// water. Finite (a hull): where the water is deeper, waves keep running under it, so a moored boat rides them.
     /// </summary>
     public float Draft { get; set; } = float.PositiveInfinity;
     /// <summary>Width (m) of the slope around its foot: the sea bed rises over it to the waterline (rock debris, a sand
     /// bank), so swell calms and breaks there. 0: sheer sides. Only for grounded bodies.</summary>
     public float Skirt { get; set; }
-    /// <summary>How far from its waterline (m) it counts as the nearest shore (contact foam strip). 0: from its size (<see cref="EffectiveReach"/>).</summary>
+    /// <summary>
+    /// How far from its waterline (m) it counts as the nearest shore (contact foam strip). 0: from its size
+    /// (<see cref="EffectiveReach"/>).
+    /// </summary>
     public float Reach { get; set; }
     /// <summary>How much it shelters the water downwind of it (0–1): swell and chop calm there.</summary>
     public float Lee { get; set; } = 0.6f;
     /// <summary>Lee length per metre of the width it shows the waves.</summary>
     public float LeeLength { get; set; } = 3f;
-    /// <summary>World velocity in xz (m/s), for effects that follow moving bodies. Zero for stationary pieces.</summary>
+    /// <summary>World velocity in xz (m/s), for effects that follow moving bodies; zero for stationary ones.</summary>
     public Vector2 Velocity { get; set; }
-    /// <summary>Stationary bodies fold into the shore data; moving ones (a boat under way) are left out of it.</summary>
+    /// <summary>Stationary bodies fold into the shore data; moving ones (a boat under way) are left out.</summary>
     public bool Stationary { get; set; } = true;
 
     /// <summary>A round footprint: a rock, a post, a buoy.</summary>
@@ -50,16 +54,18 @@ public sealed class WaterBody
     };
 
     /// <summary>A rectangular footprint (a pontoon, a pier block), optionally with rounded corners.</summary>
-    public static WaterBody Box(Vector2 centre, float heading, float length, float beam, float top = 1f, float rounding = 0f) => new()
+    public static WaterBody Box(Vector2 centre, float heading, float length, float beam, float top = 1f,
+        float rounding = 0f) => new()
     {
         Position = centre, Heading = heading, Length = length, Beam = beam, Top = top, Rounding = rounding,
     };
 
     /// <summary>A floating hull: a capsule footprint with a finite draft, so the waves run under it.</summary>
-    public static WaterBody Hull(Vector2 centre, float heading, float length, float beam, float draft, float top = 1.5f) => new()
+    public static WaterBody Hull(Vector2 centre, float heading, float length, float beam, float draft,
+        float top = 1.5f) => new()
     {
-        Position = centre, Heading = heading, Length = length, Beam = beam, Rounding = 0.5f * beam, Draft = draft, Top = top,
-        Lee = 0.4f,
+        Position = centre, Heading = heading, Length = length, Beam = beam, Rounding = 0.5f * beam, Draft = draft,
+        Top = top, Lee = 0.4f,
     };
 
     /// <summary><see cref="Reach"/>, or from the size: a third of the shorter side plus the skirt, 0.6–24 m.</summary>

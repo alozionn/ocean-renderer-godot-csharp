@@ -23,7 +23,8 @@ public sealed class OceanConfigDiff
                         || SpectrumFields.Any(p => !Equals(p.GetValue(a.Cascades[i]), p.GetValue(b.Cascades[i]))))
             .ToList();
         var surface = a.Surface.Keys.Union(b.Surface.Keys)
-            .Where(k => !a.Surface.TryGetValue(k, out var x) || !b.Surface.TryGetValue(k, out var y) || x.GetRawText() != y.GetRawText())
+            .Where(k => !a.Surface.TryGetValue(k, out var x) || !b.Surface.TryGetValue(k, out var y)
+                        || x.GetRawText() != y.GetRawText())
             .ToList();
         return new OceanConfigDiff
         {

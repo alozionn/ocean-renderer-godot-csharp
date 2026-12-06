@@ -41,10 +41,12 @@ public class FoamTests
         await Assert.That(wide.K * wide.Step * wide.Step * texel * texel).IsEqualTo(d * dt).Within(1e-5f);
     }
 
+    static FoamConfig Rates(float inject) => new() { InjectRate = inject, Decay = 0.35f, FreshDecay = 2.5f };
+
     static (float Density, float Fresh) Run(float injected, float rate, int ticksPerSecond, float seconds)
     {
         float d = 0, f = 0, dt = 1f / ticksPerSecond;
-        for (int i = 0; i < seconds * ticksPerSecond; i++) (d, f) = FoamFieldMath.Step(d, f, injected, rate, 0.35f, 2.5f, dt);
+        for (int i = 0; i < seconds * ticksPerSecond; i++) (d, f) = FoamFieldMath.Step((d, f), injected, Rates(rate), dt);
         return (d, f);
     }
 
@@ -64,7 +66,7 @@ public class FoamTests
         var rng = new Random(5);
         for (int i = 0; i < 2000; i++)
         {
-            (d, f) = FoamFieldMath.Step(d, f, rng.NextSingle() < 0.3f ? rng.NextSingle() : 0f, 1.2f, 0.35f, 2.5f, 1 / 60f);
+            (d, f) = FoamFieldMath.Step((d, f), rng.NextSingle() < 0.3f ? rng.NextSingle() : 0f, Rates(1.2f), 1 / 60f);
             await Assert.That(f).IsLessThanOrEqualTo(d);
         }
     }

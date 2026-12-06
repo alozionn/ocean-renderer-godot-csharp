@@ -102,10 +102,11 @@ internal sealed class OceanFoamField
         l.Set(_push, "k_across", FoamFieldMath.KAcross(f.DiffuseAcross, dt, Texel));
         var c = config.Cascades;
         float P(int i) => c[System.Math.Min(i, c.Length - 1)].PatchSize;
-        l.Set(_push, "patch_size", P(0), P(1), P(2), 1f);
-        l.Set(_push, "weight", f.WeightSwell, c.Length > 1 ? f.WeightChop : 0f, c.Length > 2 ? f.WeightRipples : 0f, 0f);
-        l.Set(_push, "lod", FoamFieldMath.CascadeLod(Texel, P(0), config.Resolution), FoamFieldMath.CascadeLod(Texel, P(1), config.Resolution),
-            FoamFieldMath.CascadeLod(Texel, P(2), config.Resolution), 0f);
+        float Lod(int i) => FoamFieldMath.CascadeLod(Texel, P(i), config.Resolution);
+        l.Set(_push, "patch_size", new System.Numerics.Vector4(P(0), P(1), P(2), 1f));
+        l.Set(_push, "weight",
+            new System.Numerics.Vector4(f.WeightSwell, c.Length > 1 ? f.WeightChop : 0f, c.Length > 2 ? f.WeightRipples : 0f, 0f));
+        l.Set(_push, "lod", new System.Numerics.Vector4(Lod(0), Lod(1), Lod(2), 0f));
 
         _rd.ComputeListBindComputePipeline(list, _p.Foam);
         _rd.ComputeListBindUniformSet(list, _sets[_current], 0);

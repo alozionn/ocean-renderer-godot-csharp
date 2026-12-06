@@ -1,4 +1,3 @@
-#nullable enable
 using System.Numerics;
 
 namespace Ocean;
@@ -15,14 +14,19 @@ public sealed class SeaFloor
     public float CellSize { get; }
     /// <summary>World xz of sample (0, 0).</summary>
     public Vector2 Origin { get; }
-    /// <summary>Water depth in metres per sample, row-major (z rows): sea level − ground height; negative on land.</summary>
+    /// <summary>
+    /// Water depth in metres per sample, row-major (z rows): sea level − ground height; negative on land.
+    /// </summary>
     public float[] WaterDepth { get; }
-    /// <summary>Signed distance to the open sea's shoreline in metres: positive in open sea, negative on land and in lakes.</summary>
+    /// <summary>
+    /// Signed distance to the open sea's shoreline in metres: positive in open sea, negative on land and in lakes.
+    /// </summary>
     public float[] ShoreDistance { get; }
     /// <summary>1 for open sea, 0 for land and enclosed lakes.</summary>
     public float[] OpenSea { get; }
 
-    SeaFloor(int width, int depth, float cellSize, Vector2 origin, float[] waterDepth, float[] shoreDistance, float[] openSea)
+    SeaFloor(int width, int depth, float cellSize, Vector2 origin, float[] waterDepth, float[] shoreDistance,
+        float[] openSea)
     {
         Width = width;
         Depth = depth;
@@ -35,10 +39,12 @@ public sealed class SeaFloor
 
     /// <param name="heights">Ground heights in world metres, row-major: index = z * width + x.</param>
     /// <param name="origin">World xz of sample (0, 0).</param>
-    public static SeaFloor FromHeights(float[] heights, int width, int depth, float cellSize, Vector2 origin, float seaLevel = 0f)
+    public static SeaFloor FromHeights(float[] heights, int width, int depth, float cellSize, Vector2 origin,
+        float seaLevel = 0f)
     {
         if (width < 2 || depth < 2) throw new ArgumentException("A sea floor needs at least 2 x 2 samples.");
-        if (heights.Length != width * depth) throw new ArgumentException($"Expected {width * depth} heights, got {heights.Length}.");
+        if (heights.Length != width * depth)
+            throw new ArgumentException($"Expected {width * depth} heights, got {heights.Length}.");
         if (cellSize <= 0f) throw new ArgumentException("Cell size must be positive.");
 
         int n = width * depth;
@@ -46,18 +52,21 @@ public sealed class SeaFloor
         for (int i = 0; i < n; i++) water[i] = seaLevel - heights[i];
         var open = OpenWater(water, width, depth);
 
-        // Distance between sample centres, then moved half a cell so the zero sits between a wet and a dry sample.
+        // WHY: distances run between sample centres; moving them half a cell puts the zero between a wet and a dry
+        // sample, where the shoreline is.
         var toDry = DistanceTransform(i => open[i] == 0f, width, depth);
         var toSea = DistanceTransform(i => open[i] != 0f, width, depth);
         var shore = new float[n];
         for (int i = 0; i < n; i++)
-            shore[i] = open[i] != 0f ? (MathF.Sqrt(toDry[i]) - 0.5f) * cellSize : -(MathF.Sqrt(toSea[i]) - 0.5f) * cellSize;
+            shore[i] = open[i] != 0f
+                ? (MathF.Sqrt(toDry[i]) - 0.5f) * cellSize
+                : -(MathF.Sqrt(toSea[i]) - 0.5f) * cellSize;
         return new SeaFloor(width, depth, cellSize, origin, water, shore, open);
     }
 
     /// <summary>
-    /// The sea floor at a world xz, filtered like the shader's linear, clamped texture (bilinear between sample centres);
-    /// deep open sea beyond the texture, which spans half a cell past the outer sample centres.
+    /// The sea floor at a world xz, filtered like the shader's linear, clamped texture (bilinear between sample
+    /// centres); deep open sea beyond the texture, which spans half a cell past the outer sample centres.
     /// </summary>
     public ShorePoint Sample(Vector2 xz)
     {
@@ -76,7 +85,10 @@ public sealed class SeaFloor
         return new ShorePoint(Bilinear(WaterDepth), Bilinear(ShoreDistance), Bilinear(OpenSea), 0f);
     }
 
-    /// <summary>Wet samples connected to the grid border (4-neighbour flood fill). With no wet border, every wet sample is open sea.</summary>
+    /// <summary>
+    /// Wet samples connected to the grid border (4-neighbour flood fill). With no wet border, every wet sample is open
+    /// sea.
+    /// </summary>
     static float[] OpenWater(float[] water, int width, int depth)
     {
         var open = new float[water.Length];
@@ -172,5 +184,6 @@ public sealed class SeaFloor
         }
     }
 
-    static double Intersection(float[] f, int q, int p) => ((f[q] + (double)q * q) - (f[p] + (double)p * p)) / (2.0 * (q - p));
+    static double Intersection(float[] f, int q, int p) =>
+        ((f[q] + (double)q * q) - (f[p] + (double)p * p)) / (2.0 * (q - p));
 }

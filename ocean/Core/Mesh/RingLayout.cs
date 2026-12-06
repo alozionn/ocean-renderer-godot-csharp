@@ -9,7 +9,8 @@ namespace Ocean;
 /// </summary>
 public static class RingLayout
 {
-    public static float HalfSize(int ring, int rings = 256, int linearRings = 32, float spacing = 0.25f, float outerHalfSize = 2500f)
+    public static float HalfSize(int ring, int rings = 256, int linearRings = 32, float spacing = 0.25f,
+        float outerHalfSize = 2500f)
     {
         if (ring <= linearRings) return ring * spacing;
         float inner = linearRings * spacing;
@@ -20,10 +21,12 @@ public static class RingLayout
     /// Vertex spacing grows by this fraction of the Chebyshev distance in the geometric rings:
     /// spacing(d) = max(spacing, d * growth). The surface shader uses it to pick the displacement mip.
     /// </summary>
-    public static float Growth(int rings = 256, int linearRings = 32, float spacing = 0.25f, float outerHalfSize = 2500f) =>
+    public static float Growth(int rings = 256, int linearRings = 32, float spacing = 0.25f,
+        float outerHalfSize = 2500f) =>
         MathF.Pow(outerHalfSize / (linearRings * spacing), 1f / (rings - linearRings)) - 1f;
 
-    public static (Vector2[] Positions, int[] Indices) Build(int rings = 256, int linearRings = 32, float spacing = 0.25f, float outerHalfSize = 2500f)
+    public static (Vector2[] Positions, int[] Indices) Build(int rings = 256, int linearRings = 32,
+        float spacing = 0.25f, float outerHalfSize = 2500f)
     {
         int side = 2 * rings + 1;
         var positions = new Vector2[side * side];
@@ -35,9 +38,11 @@ public static class RingLayout
                     : new Vector2(i, j) / n * HalfSize(n, rings, linearRings, spacing, outerHalfSize);
             }
 
-        // Bucket quads by ring: quad (i, j)..(i+1, j+1) belongs to the outer ring of its corners.
+        // WHY: quads are bucketed by ring for the near-first draw order; quad (i, j)..(i+1, j+1) belongs to the
+        // outer ring of its corners.
         var counts = new int[rings + 1];
-        int Ring(int i, int j) => Math.Max(Math.Max(Math.Abs(i), Math.Abs(i + 1)), Math.Max(Math.Abs(j), Math.Abs(j + 1)));
+        int Ring(int i, int j) =>
+            Math.Max(Math.Max(Math.Abs(i), Math.Abs(i + 1)), Math.Max(Math.Abs(j), Math.Abs(j + 1)));
         for (int j = -rings; j < rings; j++)
             for (int i = -rings; i < rings; i++) counts[Ring(i, j)]++;
         var start = new int[rings + 1];

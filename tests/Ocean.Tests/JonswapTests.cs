@@ -50,7 +50,7 @@ public class InitialSpectrumTests
     }
 
     static Vector4 Texel(int x, int y, int n = 64) =>
-        InitialSpectrum.Texel(x, y, n, 73f, 8f, 0.6f, 60_000f, 0.1f, InitialSpectrum.CascadeSeed(1));
+        InitialSpectrum.Texel(x, y, n, new(73f, 8f, 0.6f, 60_000f, 0.1f), InitialSpectrum.CascadeSeed(1));
 
     [Test]
     public async Task NyquistRowAndColumnAreZero()

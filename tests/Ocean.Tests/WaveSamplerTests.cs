@@ -17,6 +17,9 @@ public class WaveSamplerTests
 
     static float Uniform(Random rng, float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
 
+    /// <summary>A sea floor sample far from any shoreline: depth and openness only.</summary>
+    static ShorePoint Water(float depth, float open) => new(depth, 1e4f, open, 0f);
+
     [Test]
     public async Task SimdSinCosMatchesMath()
     {
@@ -78,12 +81,13 @@ public class WaveSamplerTests
         config.Resolution = n;
         var s = config.Cascades[0];
         float l = s.HeightScale * s.Choppiness, dir = s.WindDirection * MathF.PI / 180f;
+        var spectrum = new WaveSpectrum(s.PatchSize, s.WindSpeed, dir, s.Fetch, s.Suppression);
         var hy = new Complex[n, n];
         var hxz = new Complex[n, n];
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
             {
-                var h0 = InitialSpectrum.Texel(x, y, n, s.PatchSize, s.WindSpeed, dir, s.Fetch, s.Suppression, InitialSpectrum.CascadeSeed(0));
+                var h0 = InitialSpectrum.Texel(x, y, n, spectrum, InitialSpectrum.CascadeSeed(0));
                 double kx = 2 * Math.PI * InitialSpectrum.WrappedIndex(x, n) / s.PatchSize, kz = 2 * Math.PI * InitialSpectrum.WrappedIndex(y, n) / s.PatchSize;
                 double k = Math.Sqrt(kx * kx + kz * kz), phase = Math.Sqrt(9.81 * k) * t;
                 var e = Complex.FromPolarCoordinates(1, phase);
@@ -243,9 +247,9 @@ public class WaveSamplerTests
                 {
                     float lake = (1 - open) * Smoothstep(1f, depth); // only wet enclosed water is a lake
                     float expected = Smoothstep(full[c], depth) * (1 + (0.15f - 1) * lake); // smoothstep * mix(1, lake_waves, lake)
-                    await Assert.That(calm.Factor((depth, open), c)).IsEqualTo(expected).Within(1e-6f);
+                    await Assert.That(calm.Factor(Water(depth, open), c)).IsEqualTo(expected).Within(1e-6f);
                 }
-        await Assert.That(calm.Factor(ShoreCalm.Deep, 0)).IsEqualTo(1f);
+        await Assert.That(calm.Factor(ShorePoint.Deep, 0)).IsEqualTo(1f);
     }
 
     [Test]
@@ -253,11 +257,11 @@ public class WaveSamplerTests
     {
         // 3 x 2 samples, 10 m cells, origin (100, 50): depths 2, 4, 6 / 12, 14, 16.
         var floor = SeaFloor.FromHeights([-2f, -4f, -6f, -12f, -14f, -16f], 3, 2, 10f, new Vector2(100, 50));
-        await Assert.That(ShoreCalm.Lookup(floor, new Vector2(110, 50)).Depth).IsEqualTo(4f).Within(1e-5f);
-        await Assert.That(ShoreCalm.Lookup(floor, new Vector2(115, 55)).Depth).IsEqualTo(10f).Within(1e-5f);
-        await Assert.That(ShoreCalm.Lookup(floor, new Vector2(97, 50)).Depth).IsEqualTo(2f).Within(1e-5f); // clamped edge half cell
-        await Assert.That(ShoreCalm.Lookup(floor, new Vector2(94, 50))).IsEqualTo(ShoreCalm.Deep);
-        await Assert.That(ShoreCalm.Lookup(floor, new Vector2(110, 66))).IsEqualTo(ShoreCalm.Deep);
+        await Assert.That(floor.Sample(new Vector2(110, 50)).Depth).IsEqualTo(4f).Within(1e-5f);
+        await Assert.That(floor.Sample(new Vector2(115, 55)).Depth).IsEqualTo(10f).Within(1e-5f);
+        await Assert.That(floor.Sample(new Vector2(97, 50)).Depth).IsEqualTo(2f).Within(1e-5f); // clamped edge half cell
+        await Assert.That(floor.Sample(new Vector2(94, 50))).IsEqualTo(ShorePoint.Deep);
+        await Assert.That(floor.Sample(new Vector2(110, 66))).IsEqualTo(ShorePoint.Deep);
     }
 
     [Test]
@@ -275,7 +279,7 @@ public class WaveSamplerTests
         var swellOnly = new WaveSampler { Iterations = 0 };
         swellOnly.Configure(config, [24]);
         swellOnly.SetTime(50);
-        float a0 = ShoreCalm.Default.Factor((4f, 1f), 0), a1 = ShoreCalm.Default.Factor((4f, 1f), 1);
+        float a0 = ShoreCalm.Default.Factor(Water(4f, 1f), 0), a1 = ShoreCalm.Default.Factor(Water(4f, 1f), 1);
         var rng = new Random(2);
         for (int i = 0; i < 20; i++)
         {

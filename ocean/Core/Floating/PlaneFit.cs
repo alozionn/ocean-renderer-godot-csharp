@@ -1,11 +1,10 @@
-#nullable disable
 using System.Numerics;
 
 namespace Ocean;
 
 /// <summary>
-/// How a floating thing sits: heave (world y of its origin's water), pitch and roll (radians, as Godot's Euler x and z with
-/// the bow at −z), and how fast each changes.
+/// How a floating thing sits: heave (world y of its origin's water), pitch and roll (radians, as Godot's Euler x and
+/// z with the bow at −z), and how fast each changes.
 /// </summary>
 public readonly record struct FloatPose(Vector3 Pose, Vector3 Rate)
 {
@@ -15,8 +14,8 @@ public readonly record struct FloatPose(Vector3 Pose, Vector3 Rate)
 }
 
 /// <summary>
-/// Least-squares plane through water heights under points of a floating thing, in its own frame (x to starboard, z aft):
-/// h = a + b·x + c·z. Any points: one gives heave only, points on a line tilt only along it.
+/// Least-squares plane through water heights under points of a floating thing, in its own frame (x to starboard,
+/// z aft): h = a + b·x + c·z. Any points: one gives heave only, points on a line tilt only along it.
 /// </summary>
 public static class PlaneFit
 {
@@ -28,13 +27,13 @@ public static class PlaneFit
     {
         var (a, b, c) = Solve(points, heights);
         var (da, db, dc) = Solve(points, rises);
-        // pitch = atan(−c), roll = atan(b); their rates by the chain rule.
+        // WHY: pitch = atan(−c) and roll = atan(b), so their rates follow by the chain rule.
         return new FloatPose(
             new Vector3(a, MathF.Atan(-c), MathF.Atan(b)),
             new Vector3(da, -dc / (1f + c * c), db / (1f + b * b)));
     }
 
-    /// <summary>Plane coefficients (a at the origin, b per metre of x, c per metre of z) through values at points.</summary>
+    /// <summary>Plane through values at points: a at the origin, b per metre of x, c per metre of z.</summary>
     static (float A, float B, float C) Solve(ReadOnlySpan<Vector2> points, ReadOnlySpan<float> values)
     {
         int n = points.Length;
@@ -68,7 +67,7 @@ public static class PlaneFit
         }
         else if (spread > 1e-6f)
         {
-            // On a line: the slope along it, none across.
+            // WHY: points on a line only give the slope along it, none across.
             float angle = 0.5f * MathF.Atan2(2f * xz, xx - zz);
             var u = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
             float along = u.X * u.X * xx + 2f * u.X * u.Y * xz + u.Y * u.Y * zz;

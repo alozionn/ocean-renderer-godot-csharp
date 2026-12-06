@@ -8,7 +8,7 @@ public static class FoamDetail
 {
     public const float TargetMean = 0.41f;
 
-    /// <summary>Tileable domain-warped value-noise clouds with soft bubble spots, matched to Crest's distribution.</summary>
+    /// <summary>Tileable domain-warped value-noise clouds with soft bubble spots, matched to Crest's levels.</summary>
     public static float[] Generate(int size = 512)
     {
         var v = new float[size * size];
@@ -27,7 +27,7 @@ public static class FoamDetail
         return MatchCrest(v);
     }
 
-    /// <summary>Stretches levels from the 1st..99th percentile to 0..1, then a gamma so the mean lands at 0.41.</summary>
+    /// <summary>Stretches levels from the 1st..99th percentile to 0..1, then a gamma: mean 0.41.</summary>
     public static float[] MatchCrest(float[] values)
     {
         var sorted = (float[])values.Clone();

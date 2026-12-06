@@ -25,9 +25,12 @@ public sealed class OceanConfig
     [Range(15, 240, 1)] public float SimulationRate { get; set; } = 60f;
     public CascadeConfig[] Cascades { get; set; } =
     [
-        new() { PatchSize = 400f, WindSpeed = 12f, WindDirection = 20f, Fetch = 200_000f, Suppression = 0.5f, HeightScale = 1.0f, Choppiness = 0.9f },
-        new() { PatchSize = 73f, WindSpeed = 8f, WindDirection = 35f, Fetch = 60_000f, Suppression = 0.1f, HeightScale = 0.7f, Choppiness = 0.9f },
-        new() { PatchSize = 13.7f, WindSpeed = 5f, WindDirection = 0f, Fetch = 30_000f, Suppression = 0.02f, HeightScale = 0.6f, Choppiness = 0.7f },
+        new() { PatchSize = 400f, WindSpeed = 12f, WindDirection = 20f, Fetch = 200_000f, Suppression = 0.5f,
+                HeightScale = 1.0f, Choppiness = 0.9f },
+        new() { PatchSize = 73f, WindSpeed = 8f, WindDirection = 35f, Fetch = 60_000f, Suppression = 0.1f,
+                HeightScale = 0.7f, Choppiness = 0.9f },
+        new() { PatchSize = 13.7f, WindSpeed = 5f, WindDirection = 0f, Fetch = 30_000f, Suppression = 0.02f,
+                HeightScale = 0.6f, Choppiness = 0.7f },
     ];
     public FoamConfig Foam { get; set; } = new();
     public SprayConfig Spray { get; set; } = new();
@@ -71,7 +74,7 @@ public sealed class FoamConfig
 /// <summary>Sea spray: GPU particles launched from fresh crest foam and from surf lines near the shore.</summary>
 public sealed class SprayConfig
 {
-    /// <summary>Particle budget; each particle tries one spawn per lifetime, so this sets how many places get tested.</summary>
+    /// <summary>Particle budget: each tries one spawn per lifetime, so it sets how many places are tested.</summary>
     [Range(0, 30000, 100)] public float Amount { get; set; } = 1200f;
     [Range(0.2, 6, 0.05)] public float Lifetime { get; set; } = 0.8f;
     /// <summary>Spawn area around the camera (m).</summary>

@@ -8,7 +8,8 @@ public static class Jonswap
 
     public static double Alpha(double wind, double fetch) => 0.076 * Math.Pow(wind * wind / (fetch * G), 0.22);
 
-    public static double PeakAngularFrequency(double wind, double fetch) => 22.0 * Math.Pow(G * G / (wind * fetch), 1.0 / 3.0);
+    public static double PeakAngularFrequency(double wind, double fetch) =>
+        22.0 * Math.Pow(G * G / (wind * fetch), 1.0 / 3.0);
 
     public static double Spectrum(double omega, double wind, double fetch)
     {
@@ -16,7 +17,8 @@ public static class Jonswap
         double wp = PeakAngularFrequency(wind, fetch);
         double sigma = omega <= wp ? 0.07 : 0.09;
         double r = Math.Exp(-(omega - wp) * (omega - wp) / (2 * sigma * sigma * wp * wp));
-        return Alpha(wind, fetch) * G * G / Math.Pow(omega, 5) * Math.Exp(-1.25 * Math.Pow(wp / omega, 4)) * Math.Pow(Gamma, r);
+        return Alpha(wind, fetch) * G * G / Math.Pow(omega, 5) * Math.Exp(-1.25 * Math.Pow(wp / omega, 4))
+            * Math.Pow(Gamma, r);
     }
 
     public static double SpreadingBeta(double omegaOverPeak)

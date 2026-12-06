@@ -94,7 +94,7 @@ public class BodyTests
         await Assert.That(p.Depth).IsEqualTo(1f).Within(1e-3f);
         await Assert.That(p.WaveDepth).IsEqualTo(12f).Within(1e-3f);
         await Assert.That(ShoreCalm.Default.Factor(p, 1)).IsEqualTo(1f).Within(1e-5f);
-        await Assert.That(ShoreCalm.Default.Factor(p, 0)).IsEqualTo(ShoreCalm.Default.Factor((12f, 1f), 0)).Within(1e-5f);
+        await Assert.That(ShoreCalm.Default.Factor(p, 0)).IsEqualTo(ShoreCalm.Default.Factor(new ShorePoint(12f, 1e4f, 1f, 0f), 0)).Within(1e-5f);
     }
 
     [Test]
