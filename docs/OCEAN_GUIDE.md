@@ -155,7 +155,7 @@ Rules:
 - One file-scoped namespace for the whole project, `Ocean` (tests: `Ocean.Tests`); folders carry the structure. The node is `Ocean.Ocean`.
 - Compact code and comments, no dead code, no Manager/Service layers, no speculative systems. The scope of the parameter system is fixed in section 12; don't grow it.
 - **Ship check:** the csproj has `<Compile Remove="src/dev/**" Condition="'$(Ship)'=='true'" />`. `dotnet build -p:Ship=true` must succeed, and the demo must run without `src/dev/`.
-- Godot imports every folder under `res://`: put an empty `.gdignore` in `tests/`, `.scratch/` and `docs/` (screenshots and videos must not be imported into the game). The game csproj needs `<Compile Remove="tests/**;.scratch/**" />`; the `*Tests.cs` beside the code are kept out of the game build by `standards/godot/Godot.props` (`<Compile Remove="src/**/*Tests.cs" />`), so the game csproj imports it.
+- Godot imports every folder under `res://`: put an empty `.gdignore` in `tests/`, `.scratch/` and `docs/` (the `*Tests.cs` in `src/` are imported like any script; only their compilation is removed) (screenshots and videos must not be imported into the game). The game csproj needs `<Compile Remove="tests/**;.scratch/**" />`; the `*Tests.cs` beside the code are kept out of the game build by `standards/godot/Godot.props` (`<Compile Remove="src/**/*Tests.cs" />`), so the game csproj imports it.
 
 ---
 
