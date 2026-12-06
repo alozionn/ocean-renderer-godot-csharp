@@ -7,10 +7,11 @@ namespace Ocean;
 internal static class RdResources
 {
     public const RenderingDevice.TextureUsageBits Sampled =
-        RenderingDevice.TextureUsageBits.StorageBit | RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanCopyFromBit;
+        RenderingDevice.TextureUsageBits.StorageBit | RenderingDevice.TextureUsageBits.SamplingBit
+        | RenderingDevice.TextureUsageBits.CanCopyFromBit;
 
-    public static Rid CreateTexture(RenderingDevice rd, int width, int height, RenderingDevice.DataFormat format, int mips,
-        RenderingDevice.TextureUsageBits usage)
+    public static Rid CreateTexture(RenderingDevice rd, int width, int height, RenderingDevice.DataFormat format,
+        int mips, RenderingDevice.TextureUsageBits usage)
     {
         var fmt = new RDTextureFormat
         {
@@ -27,7 +28,8 @@ internal static class RdResources
     }
 
     public static Rid MipView(RenderingDevice rd, Rid texture, int mip) =>
-        rd.TextureCreateSharedFromSlice(new RDTextureView(), texture, 0, (uint)mip, 1, RenderingDevice.TextureSliceType.Slice2D);
+        rd.TextureCreateSharedFromSlice(new RDTextureView(), texture, 0, (uint)mip, 1,
+            RenderingDevice.TextureSliceType.Slice2D);
 
     public static RDUniform Image(int binding, Rid texture)
     {

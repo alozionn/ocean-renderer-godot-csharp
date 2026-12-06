@@ -19,13 +19,20 @@ internal static class Captures
         ["close"] = [0f, 4, 0, -30, 20],
         ["close_down"] = [0f, 7, 0, -62, 40],
         ["shore"] = [120f, 14, -300, -12, -20],
-        ["overview"] = [0f, 52, -40, -33, -24], // the demo's default camera
-        ["coast"] = [150f, 120, -230, -31.5f, -12.8f], // the south coast from above: shore foam
-        ["windward"] = [610f, 30, -600, -35, 90], // the east coast, facing the swell: more breaking
-        ["lee_coast"] = [-175f, 30, -700, -35, -90], // the west coast, in the lee: less
-        ["beach"] = [185f, 5, -345, -14, 0], // low over the south beach: breaking at the waterline
-        ["props"] = [150f, 25, -290, -28, 12.5f], // sea stack, submerged boulder, pontoon on piles
-        ["moored"] = [85f, 18, -115, -22.7f, 35.5f], // the demo boat lying still
+        // WHY: the demo's default camera
+        ["overview"] = [0f, 52, -40, -33, -24],
+        // WHY: the south coast from above: shore foam
+        ["coast"] = [150f, 120, -230, -31.5f, -12.8f],
+        // WHY: the east coast, facing the swell: more breaking
+        ["windward"] = [610f, 30, -600, -35, 90],
+        // WHY: the west coast, in the lee: less
+        ["lee_coast"] = [-175f, 30, -700, -35, -90],
+        // WHY: low over the south beach: breaking at the waterline
+        ["beach"] = [185f, 5, -345, -14, 0],
+        // WHY: sea stack, submerged boulder, pontoon on piles
+        ["props"] = [150f, 25, -290, -28, 12.5f],
+        // WHY: the demo boat lying still
+        ["moored"] = [85f, 18, -115, -22.7f, 35.5f],
     };
 
     public static void Place(Camera3D camera, float[] pose)

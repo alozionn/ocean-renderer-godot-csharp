@@ -4,7 +4,8 @@ namespace Ocean.Tests;
 public class SchedulerTests
 {
     const int Cascades = 3;
-    const int Clients = Cascades + 2; // and the near and far foam fields
+    // WHY: and the near and far foam fields
+    const int Clients = Cascades + 2;
 
     [Test]
     public async Task At1400FpsEachCascadeTicks600TimesAndFramesRecordOneClient()
@@ -47,7 +48,7 @@ public class SchedulerTests
             clock += 0.0005 + rng.NextDouble() * 0.04;
             if (s.TryTick(1, clock, false, out double dt)) simulated += dt * timeScale;
         }
-        // The last tick is at most one interval (plus a frame) behind the clock.
+        // WHY: The last tick is at most one interval (plus a frame) behind the clock.
         await Assert.That(simulated).IsEqualTo(clock * timeScale).Within(timeScale * (1 / 60.0 + 0.041));
     }
 }

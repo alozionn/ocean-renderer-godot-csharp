@@ -70,7 +70,7 @@ public class InitialSpectrumTests
         {
             var t = Texel(x, y);
             var m = Texel((n - x) % n, (n - y) % n);
-            // t.zw = conj(h0(-k)) and h0(-k) = m.xy
+            // WHY: t.zw = conj(h0(-k)) and h0(-k) = m.xy
             await Assert.That(t.Z).IsEqualTo(m.X).Within(1e-9f);
             await Assert.That(t.W).IsEqualTo(-m.Y).Within(1e-9f);
             await Assert.That(m.Z).IsEqualTo(t.X).Within(1e-9f);

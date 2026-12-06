@@ -5,7 +5,7 @@ namespace Ocean.Tests;
 public class PushConstantTests
 {
     static string OceanDir([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "../../ocean"));
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here), "../../ocean"));
 
     static readonly Dictionary<string, PushField> GlslTypes = new()
     {

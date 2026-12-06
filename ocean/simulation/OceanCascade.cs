@@ -2,7 +2,9 @@ using Godot;
 
 namespace Ocean;
 
-/// <summary>One FFT cascade: its GPU textures, uniform sets and push constants, and the work it records per tick.</summary>
+/// <summary>
+/// One FFT cascade: its GPU textures, uniform sets and push constants, and the work it records per tick.
+/// </summary>
 internal sealed class OceanCascade
 {
     readonly RenderingDevice _rd;
@@ -31,8 +33,10 @@ internal sealed class OceanCascade
         _p = pipelines;
         Size = size;
         Mips = RdResources.MipCount(size);
-        const RenderingDevice.DataFormat F32 = RenderingDevice.DataFormat.R32G32B32A32Sfloat, F16 = RenderingDevice.DataFormat.R16G16B16A16Sfloat;
-        _h0 = RdResources.CreateTexture(_rd, size, size, F32, 1, RdResources.Sampled | RenderingDevice.TextureUsageBits.CanUpdateBit);
+        const RenderingDevice.DataFormat F32 = RenderingDevice.DataFormat.R32G32B32A32Sfloat;
+        const RenderingDevice.DataFormat F16 = RenderingDevice.DataFormat.R16G16B16A16Sfloat;
+        _h0 = RdResources.CreateTexture(_rd, size, size, F32, 1,
+            RdResources.Sampled | RenderingDevice.TextureUsageBits.CanUpdateBit);
         _specA = RdResources.CreateTexture(_rd, size, size, F32, 1, RenderingDevice.TextureUsageBits.StorageBit);
         _specB = RdResources.CreateTexture(_rd, size, size, F32, 1, RenderingDevice.TextureUsageBits.StorageBit);
         _displacement = RdResources.CreateTexture(_rd, size, size, F16, Mips, RdResources.Sampled);
@@ -49,7 +53,8 @@ internal sealed class OceanCascade
             _partialMips[m] = RdResources.MipView(_rd, _partials, m);
         }
         _spectrumSet = RdResources.ImageSet(_rd, _p.SpectrumShader, _h0);
-        _fftSet = RdResources.ImageSet(_rd, _p.FftShader, _h0, _specA, _specB, _dispMips[0], _slopeMips[0], _partialMips[0]);
+        _fftSet = RdResources.ImageSet(_rd, _p.FftShader, _h0, _specA, _specB, _dispMips[0], _slopeMips[0],
+            _partialMips[0]);
         _mipSets = new Rid[Mips - 1];
         _mipPush = new byte[Mips - 1][];
         for (int m = 0; m < Mips - 1; m++)
@@ -87,8 +92,10 @@ internal sealed class OceanCascade
         _rd.ComputeListAddBarrier(list);
     }
 
-    /// <summary>Evolves the spectrum to <see cref="Time"/>, transforms it and rebuilds the mip chains (displacement too: the
-    /// outer mesh rings sample it at the mip matching their vertex spacing, or they alias and swim).</summary>
+    /// <summary>
+    /// Evolves the spectrum to <see cref="Time"/>, transforms it and rebuilds the mip chains (displacement too: the
+    /// outer mesh rings sample it at the mip matching their vertex spacing, or they alias and swim).
+    /// </summary>
     public void RecordTick(long list, CascadeConfig c)
     {
         SetFftParams(_fftPush0, c);

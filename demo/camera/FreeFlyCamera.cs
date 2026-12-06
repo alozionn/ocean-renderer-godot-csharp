@@ -11,7 +11,7 @@ public partial class FreeFlyCamera : Camera3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        // Started here so clicks on the UI never start looking.
+        // WHY: started here so clicks on the UI never start looking.
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
         {
             _looking = true;

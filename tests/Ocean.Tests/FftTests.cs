@@ -26,7 +26,7 @@ public class FftTests
         var rng = new Random(7);
         double[] f = Enumerable.Range(0, n).Select(_ => rng.NextDouble()).ToArray();
         double[] g = Enumerable.Range(0, n).Select(_ => rng.NextDouble()).ToArray();
-        // Spectra of the real fields (forward DFT, scaled so the inverse needs no normalisation).
+        // WHY: Spectra of the real fields (forward DFT, scaled so the inverse needs no normalisation).
         Complex[] Spectrum(double[] v) => Enumerable.Range(0, n).Select(k =>
             Enumerable.Range(0, n).Aggregate(Complex.Zero, (s, t) => s + v[t] * Complex.FromPolarCoordinates(1.0 / n, -2 * Math.PI * k * t / n))).ToArray();
         var fs = Spectrum(f);

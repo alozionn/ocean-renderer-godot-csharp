@@ -15,8 +15,10 @@ public sealed class SkyPreset
     /// <summary>Sky brightness (energy multiplier); below 1 for dusk.</summary>
     public float SkyEnergy { get; set; } = 1;
 
+    static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
+
     public static List<SkyPreset> ParseList(string json) =>
-        JsonSerializer.Deserialize<List<SkyPreset>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+        JsonSerializer.Deserialize<List<SkyPreset>>(json, Options) ?? [];
 
     /// <summary>Sky yaw (degrees) that puts the painted sun straight ahead (-Z).</summary>
     public float DefaultYaw => string.IsNullOrEmpty(File) ? 0 : Wrap(SunAzimuth + 180);

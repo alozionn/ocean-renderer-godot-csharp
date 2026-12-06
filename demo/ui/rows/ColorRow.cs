@@ -24,8 +24,9 @@ public partial class ColorRow : HBoxContainer, IParameterRow
         if (_p != null) _p.Changed -= Sync;
     }
 
-    // Writing the value back into the picker mid-drag re-derives its hue/saturation from RGB, which snaps the cursor
-    // (hue is undefined at grey/black, and the config rounds the stored colour). The picker already shows its own edit.
+    // WHY: writing the value back into the picker mid-drag re-derives its hue/saturation from RGB, which snaps the
+    // cursor (hue is undefined at grey/black, and the config rounds the stored colour). The picker already shows its
+    // own edit.
     void Edit(Color c)
     {
         _editing = true;

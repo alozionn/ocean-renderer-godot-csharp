@@ -58,8 +58,9 @@ internal sealed class ShoreTextures
             texels[i * 4 + 1] = floor.ShoreDistance[i];
             texels[i * 4 + 2] = floor.OpenSea[i];
         }
-        Replace(ref _floor, Floor, Upload(floor.Width, floor.Depth, RenderingDevice.DataFormat.R32G32B32A32Sfloat, texels));
-        // Sample centres sit half a cell inside the texture's edges.
+        Replace(ref _floor, Floor,
+            Upload(floor.Width, floor.Depth, RenderingDevice.DataFormat.R32G32B32A32Sfloat, texels));
+        // WHY: sample centres sit half a cell inside the texture's edges.
         float half = floor.CellSize * 0.5f;
         FloorRect = new Vector4(floor.Origin.X - half, floor.Origin.Y - half,
             1f / (floor.Width * floor.CellSize), 1f / (floor.Depth * floor.CellSize));
@@ -77,8 +78,10 @@ internal sealed class ShoreTextures
         }
         var index = new float[layer.Index.Length];
         for (int i = 0; i < index.Length; i++) index[i] = layer.Index[i];
-        Replace(ref _pages, Pages, Upload(layer.AtlasWidth, layer.AtlasHeight, RenderingDevice.DataFormat.R32G32B32A32Sfloat, layer.Atlas));
-        Replace(ref _index, Index, Upload(layer.IndexWidth, layer.IndexDepth, RenderingDevice.DataFormat.R32Sfloat, index));
+        Replace(ref _pages, Pages,
+            Upload(layer.AtlasWidth, layer.AtlasHeight, RenderingDevice.DataFormat.R32G32B32A32Sfloat, layer.Atlas));
+        Replace(ref _index, Index,
+            Upload(layer.IndexWidth, layer.IndexDepth, RenderingDevice.DataFormat.R32Sfloat, index));
         BodySamples = layer.Samples;
         BodyRect = new Vector4(layer.Origin.X, layer.Origin.Y, layer.PageSize, layer.PagesPerRow);
         _blockDirty = true;
@@ -101,7 +104,9 @@ internal sealed class ShoreTextures
         _blockDirty = true;
     }
 
-    /// <summary>Writes pending changes; call outside any compute list. Returns the foam field's uniform set 1.</summary>
+    /// <summary>
+    /// Writes pending changes; call outside any compute list. Returns the foam field's uniform set 1.
+    /// </summary>
     public Rid Flush()
     {
         if (_blockDirty)

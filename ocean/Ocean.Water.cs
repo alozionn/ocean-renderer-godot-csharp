@@ -12,23 +12,33 @@ public struct WaterSample
     public Vector3 Velocity;
 }
 
-// Water queries for gameplay: floating objects, buoys, splashes. The CPU re-evaluates the strongest swell and chop
-// components of the GPU spectrum (Core.Sampling.WaveSampler); no GPU readback, nothing per frame unless asked.
+/// <summary>
+/// Water queries for gameplay: floating objects, buoys, splashes. The CPU re-evaluates the strongest swell and chop
+/// components of the GPU spectrum (WaveSampler); no GPU readback, nothing per frame unless asked.
+/// </summary>
 public partial class Ocean
 {
     System.Numerics.Vector2[] _waterPoints = [];
     WaveSample[] _waterSamples = [];
 
-    /// <summary>Strongest swell (cascade 0) waves <see cref="SampleWater(Vector3)"/> sums; cost is linear in the count.</summary>
+    /// <summary>
+    /// Strongest swell (cascade 0) waves <see cref="SampleWater(Vector3)"/> sums; cost is linear in the count.
+    /// </summary>
     public int SampledSwellWaves { get; set { field = Math.Max(0, value); ConfigureWater(); } } = 256;
 
-    /// <summary>Strongest chop (cascade 1) waves summed too. The ripples and the rest of the chop are left out.</summary>
+    /// <summary>
+    /// Strongest chop (cascade 1) waves summed too; the ripples and the rest of the chop are left out.
+    /// </summary>
     public int SampledChopWaves { get; set { field = Math.Max(0, value); ConfigureWater(); } } = 32;
 
-    /// <summary>The waves' clock: the swell cascade's simulation time (s, time scale included). Restarts with the ocean.</summary>
+    /// <summary>
+    /// The waves' clock: the swell cascade's simulation time (s, time scale included). Restarts with the ocean.
+    /// </summary>
     public double WaterTime => _cascades.Length > 0 ? _cascades[0].Time : 0;
 
-    /// <summary>The CPU sampler behind <see cref="SampleWater(Vector3)"/>: components and captured energy, for tools.</summary>
+    /// <summary>
+    /// The CPU sampler behind <see cref="SampleWater(Vector3)"/>: components and captured energy, for tools.
+    /// </summary>
     internal WaveSampler WaterSampler { get; } = new();
     /// <summary>The last batch query: how many points and how long it took, for the readout.</summary>
     internal (int Points, double Milliseconds) LastWaterQuery { get; private set; }
@@ -51,9 +61,11 @@ public partial class Ocean
             _waterPoints = new System.Numerics.Vector2[n];
             _waterSamples = new WaveSample[n];
         }
-        for (int i = 0; i < Math.Min(_cascades.Length, WaterSampler.CascadeCount); i++) WaterSampler.SetTime(i, _cascades[i].Time);
+        for (int i = 0; i < Math.Min(_cascades.Length, WaterSampler.CascadeCount); i++)
+            WaterSampler.SetTime(i, _cascades[i].Time);
         WaterSampler.Floor = SeaFloor;
-        for (int i = 0; i < n; i++) _waterPoints[i] = new System.Numerics.Vector2(worldPositions[i].X, worldPositions[i].Z);
+        for (int i = 0; i < n; i++)
+            _waterPoints[i] = new System.Numerics.Vector2(worldPositions[i].X, worldPositions[i].Z);
         WaterSampler.Sample(_waterPoints.AsSpan(0, n), _waterSamples.AsSpan(0, n));
         float level = GlobalPosition.Y;
         for (int i = 0; i < n; i++)
@@ -69,22 +81,30 @@ public partial class Ocean
         LastWaterQuery = (n, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
     }
 
-    /// <summary>Follows the config and the surface's shore uniforms; re-selects components only when a spectrum changed.</summary>
+    /// <summary>
+    /// Follows the config and the surface's shore uniforms; re-selects components only when a spectrum changed.
+    /// </summary>
     void ConfigureWater()
     {
         WaterSampler.Configure(Config, stackalloc int[] { SampledSwellWaves, SampledChopWaves });
         if (Material == null) return;
         WaterSampler.Calm = new ShoreCalm(ShaderFloat("shallow_swell_depth"), ShaderFloat("shallow_chop_depth"),
-            ShaderFloat("shallow_ripple_depth"), ShaderFloat("lake_waves"), ShaderFloat("shore_waves"), ShaderFloat("shore_waves_land"));
-        // The foam field calms its whitecaps and finds breaking with the same uniforms (foam_field.glsl, Shore block).
-        _shore?.SetFoam(new Vector4(WaterSampler.Calm.SwellDepth, WaterSampler.Calm.ChopDepth, WaterSampler.Calm.RippleDepth, WaterSampler.Calm.LakeWaves),
-            new Vector4(ShaderFloat("shore_waves"), ShaderFloat("shore_waves_land"), ShaderFloat("wash_depth"), ShaderFloat("wash_strength")),
+            ShaderFloat("shallow_ripple_depth"), ShaderFloat("lake_waves"), ShaderFloat("shore_waves"),
+            ShaderFloat("shore_waves_land"));
+        // WHY: the foam field calms its whitecaps and finds breaking with the same uniforms (foam_field.glsl, Shore
+        // block).
+        var calm = WaterSampler.Calm;
+        _shore?.SetFoam(new Vector4(calm.SwellDepth, calm.ChopDepth, calm.RippleDepth, calm.LakeWaves),
+            new Vector4(ShaderFloat("shore_waves"), ShaderFloat("shore_waves_land"), ShaderFloat("wash_depth"),
+                ShaderFloat("wash_strength")),
             ShaderFloat("breaking_ratio"), ShaderFloat("breaking_strength"));
     }
 
     float ShaderFloat(string name)
     {
         var v = Material.GetShaderParameter(name);
-        return v.VariantType != Variant.Type.Nil ? v.AsSingle() : RenderingServer.ShaderGetParameterDefault(Material.Shader.GetRid(), name).AsSingle();
+        return v.VariantType != Variant.Type.Nil
+            ? v.AsSingle()
+            : RenderingServer.ShaderGetParameterDefault(Material.Shader.GetRid(), name).AsSingle();
     }
 }

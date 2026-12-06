@@ -14,7 +14,9 @@ public partial class IslandTerrain : MeshInstance3D
     [Export] public float CellSize { get; set; } = 4f;
     [Export] public float MaxHeight { get; set; } = 15f;
     [Export] public float HeightScale { get; set; } = 4f;
-    /// <summary>Normalised radius where the falloff starts sinking the land, and the band-unit depth it sinks to.</summary>
+    /// <summary>
+    /// Normalised radius where the falloff starts sinking the land, and the band-unit depth it sinks to.
+    /// </summary>
     [Export] public float FalloffStart { get; set; } = 0.45f;
     [Export] public float SeaFloor { get; set; } = -8f;
 
@@ -24,7 +26,8 @@ public partial class IslandTerrain : MeshInstance3D
     public float[] WorldHeights { get; private set; } = [];
     public int Samples => Cells + 1;
     /// <summary>World xz of sample (0, 0). The node is only translated, never rotated or scaled.</summary>
-    public Vector2 SampleOrigin => new Vector2(GlobalPosition.X, GlobalPosition.Z) - Vector2.One * (Cells * CellSize * 0.5f);
+    public Vector2 SampleOrigin =>
+        new Vector2(GlobalPosition.X, GlobalPosition.Z) - Vector2.One * (Cells * CellSize * 0.5f);
 
     public override void _Ready() => Generate(Seed);
 
@@ -45,7 +48,8 @@ public partial class IslandTerrain : MeshInstance3D
             float H(int r, int c) => heights[Mathf.Clamp(r, 0, Cells), Mathf.Clamp(c, 0, Cells)] * HeightScale;
             vertices[row * n + col] = new Vector3(col * CellSize - half, H(row, col), row * CellSize - half);
             world[row * n + col] = H(row, col) + GlobalPosition.Y;
-            normals[row * n + col] = new Vector3(H(row, col - 1) - H(row, col + 1), 2f * CellSize, H(row - 1, col) - H(row + 1, col)).Normalized();
+            normals[row * n + col] = new Vector3(H(row, col - 1) - H(row, col + 1), 2f * CellSize,
+                H(row - 1, col) - H(row + 1, col)).Normalized();
         }
 
         var indices = new int[Cells * Cells * 6];
@@ -87,7 +91,7 @@ public partial class IslandTerrain : MeshInstance3D
         for (int i = 0; i <= Cells; i++)
         for (int j = 0; j <= Cells; j++)
         {
-            // Domain warping, as in Mushrook: two warp layers, then the final sample.
+            // REF: domain warping, as in Mushrook: two warp layers, then the final sample.
             float qx = noise.GetNoise2D(j, i);
             float qy = noise.GetNoise2D(j + 5.2f, i + 1.3f);
             float rx = noise.GetNoise2D(j + 4f * qx + 1.7f, i + 4f * qy + 9.2f);
@@ -96,9 +100,10 @@ public partial class IslandTerrain : MeshInstance3D
 
             float d = new Vector2(j, i).DistanceTo(new Vector2(Cells, Cells) * 0.5f) / (Cells * 0.5f);
             float land = 1f - Mathf.SmoothStep(FalloffStart, 1f, d);
-            float height = Mathf.Lerp(SeaFloor, h + 2f, land); // +2 lifts the centre so there is land to fall off from
-            // Shallow shelf: below sea level depth grows with its square, so the coast has clear shallows before it
-            // drops off, still reaching SeaFloor at the edges.
+            // WHY: +2 lifts the centre so there is land to fall off from.
+            float height = Mathf.Lerp(SeaFloor, h + 2f, land);
+            // WHY: a shallow shelf: below sea level depth grows with its square, so the coast has clear shallows before
+            // it drops off, still reaching SeaFloor at the edges.
             map[i, j] = height < 0f ? height * height / SeaFloor : height;
         }
         return map;

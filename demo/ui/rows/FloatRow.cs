@@ -3,7 +3,9 @@ using Godot;
 
 namespace Ocean;
 
-/// <summary>Slider row; exponential parameters map the slider logarithmically. OnRelease parameters commit when a drag ends.</summary>
+/// <summary>
+/// Slider row; exponential parameters map the slider logarithmically. OnRelease parameters commit when a drag ends.
+/// </summary>
 public partial class FloatRow : HBoxContainer, IParameterRow
 {
     Parameter _p;
@@ -35,32 +37,20 @@ public partial class FloatRow : HBoxContainer, IParameterRow
         if (_p != null) _p.Changed -= Sync;
     }
 
-    double ToSlider(float v) => _p.Exp ? Math.Log(v / _p.Min) / Math.Log(_p.Max / _p.Min) : v;
-
-    float FromSlider(double s)
-    {
-        if (!_p.Exp) return (float)s;
-        double v = _p.Min * Math.Pow(_p.Max / _p.Min, s);
-        return (float)(Math.Round(v / _p.Step) * _p.Step);
-    }
-
-    string Format(float v)
-    {
-        int decimals = Math.Clamp(-(int)Math.Floor(Math.Log10(_p.Step)), 0, 4);
-        return v.ToString("F" + decimals, CultureInfo.InvariantCulture);
-    }
+    string Format(float v) =>
+        v.ToString("F" + Math.Clamp(-(int)Math.Floor(Math.Log10(_p.Step)), 0, 4), CultureInfo.InvariantCulture);
 
     void OnSlider(double s)
     {
-        float v = FromSlider(s);
+        float v = _p.Exp ? (float)(Math.Round(_p.Min * Math.Pow(_p.Max / _p.Min, s) / _p.Step) * _p.Step) : (float)s;
         _p.Set(v, !_dragging);
         _value.Text = Format(v);
     }
 
     void Sync()
     {
-        float v = Convert.ToSingle(_p.Value);
-        _slider.SetValueNoSignal(ToSlider(v));
+        float v = Convert.ToSingle(_p.Value, CultureInfo.InvariantCulture);
+        _slider.SetValueNoSignal(_p.Exp ? Math.Log(v / _p.Min) / Math.Log(_p.Max / _p.Min) : v);
         _value.Text = Format(v);
     }
 }

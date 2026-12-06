@@ -37,7 +37,7 @@ public class FoamTests
         var wide = FoamFieldMath.Along(d, dt, texel);
         await Assert.That(wide.Step).IsGreaterThan(1f);
         await Assert.That(wide.K).IsEqualTo(FoamFieldMath.MaxK).Within(1e-5f);
-        // The widened stencil keeps the requested diffusion: k * (step * texel)^2 = D * dt.
+        // WHY: The widened stencil keeps the requested diffusion: k * (step * texel)^2 = D * dt.
         await Assert.That(wide.K * wide.Step * wide.Step * texel * texel).IsEqualTo(d * dt).Within(1e-5f);
     }
 

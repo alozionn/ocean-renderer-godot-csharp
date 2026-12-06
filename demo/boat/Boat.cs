@@ -8,18 +8,25 @@ namespace Ocean;
 /// </summary>
 public partial class Boat : Floater
 {
-    [Export] public float MaxSpeed { get; set; } = 14f;     // m/s
-    [Export] public float Acceleration { get; set; } = 4f;  // m/s²
-    [Export] public float Drag { get; set; } = 0.35f;       // speed lost per second when coasting, as a fraction
-    [Export] public float TurnRate { get; set; } = 25f;     // degrees per second at full speed
+    /// <summary>m/s.</summary>
+    [Export] public float MaxSpeed { get; set; } = 14f;
+    /// <summary>m/s².</summary>
+    [Export] public float Acceleration { get; set; } = 4f;
+    /// <summary>Speed lost per second when coasting, as a fraction.</summary>
+    [Export] public float Drag { get; set; } = 0.35f;
+    /// <summary>Degrees per second at full speed.</summary>
+    [Export] public float TurnRate { get; set; } = 25f;
     [Export] public float BoostFactor { get; set; } = 3f;
 
     public bool Controlled { get; set; }
     public float Speed { get; private set; }
 
-    // Hull points in boat space (bow at −z): bow, stern, both sides forward and aft. The Kenney hull at x2.5 is
-    // 12 m wide and 33 m long; the points sit just inside the waterline.
-    static readonly System.Numerics.Vector2[] Hull = [new(0f, -14f), new(0f, 14f), new(-5f, -6f), new(5f, -6f), new(-5.5f, 6f), new(5.5f, 6f)];
+    /// <summary>
+    /// Hull points in boat space (bow at −z): bow, stern, both sides forward and aft. The Kenney hull at x2.5 is
+    /// 12 m wide and 33 m long; the points sit just inside the waterline.
+    /// </summary>
+    static readonly System.Numerics.Vector2[] Hull =
+        [new(0f, -14f), new(0f, 14f), new(-5f, -6f), new(5f, -6f), new(-5.5f, 6f), new(5.5f, 6f)];
     public static ReadOnlySpan<System.Numerics.Vector2> HullPoints => Hull;
 
     public override void _Ready()
@@ -45,7 +52,7 @@ public partial class Boat : Floater
         else Speed *= Mathf.Exp(-Drag * dt);
         if (throttle > 0f && Speed > max) Speed = max;
 
-        // Rudder needs way on: steering scales with speed (and reverses going astern).
+        // WHY: a rudder needs way on: steering scales with speed (and reverses going astern).
         float steer = Mathf.Clamp(Speed / MaxSpeed, -1f, 1f);
         Heading += Mathf.DegToRad(TurnRate * rudder * steer * dt);
         GlobalPosition += new Vector3(-Mathf.Sin(Heading), 0f, -Mathf.Cos(Heading)) * Speed * dt;

@@ -2,7 +2,10 @@ using Godot;
 
 namespace Ocean;
 
-/// <summary>The greyscale foam detail texture named by <see cref="OceanConfig.FoamTexture"/>; procedural when the file is missing.</summary>
+/// <summary>
+/// The greyscale foam detail texture named by <see cref="OceanConfig.FoamTexture"/>; procedural when the file is
+/// missing.
+/// </summary>
 internal static class FoamDetailTexture
 {
     static ImageTexture _procedural;

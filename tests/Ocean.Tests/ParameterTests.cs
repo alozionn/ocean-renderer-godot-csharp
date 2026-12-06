@@ -14,7 +14,8 @@ public class ParameterTests
         await Assert.That(raised).IsEqualTo(1);
         await Assert.That(value).IsEqualTo(2.5f);
         p.Set(2.5f);
-        p.Set(2.5); // a double from a UI control is the same value
+        // WHY: a double from a UI control is the same value
+        p.Set(2.5);
         await Assert.That(raised).IsEqualTo(1);
     }
 
@@ -42,7 +43,8 @@ public class ParameterTests
         p.Changed += () => raised++;
         p.Refresh();
         await Assert.That(raised).IsEqualTo(0);
-        sky = "b"; // changed behind the parameter's back, e.g. by a preset load
+        // WHY: changed behind the parameter's back, e.g. by a preset load
+        sky = "b";
         p.Refresh();
         p.Refresh();
         await Assert.That(raised).IsEqualTo(1);

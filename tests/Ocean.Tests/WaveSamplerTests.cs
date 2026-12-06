@@ -34,7 +34,7 @@ public class WaveSamplerTests
             for (int l = 0; l < lanes; l++)
                 worst = Math.Max(worst, Math.Max(Math.Abs(s[l] - Math.Sin(x[l])), Math.Abs(c[l] - Math.Cos(x[l]))));
         }
-        // Dominated by the float argument itself near 2000 rad (half an ulp is 6e-5).
+        // WHY: Dominated by the float argument itself near 2000 rad (half an ulp is 6e-5).
         await Assert.That(worst).IsLessThan(2e-4);
     }
 
@@ -93,7 +93,7 @@ public class WaveSamplerTests
                 var e = Complex.FromPolarCoordinates(1, phase);
                 var h = new Complex(h0.X, h0.Y) * e + new Complex(h0.Z, h0.W) * Complex.Conjugate(e);
                 hy[x, y] = h;
-                // Dx + i Dz, as packed pair A.
+                // WHY: Dx + i Dz, as packed pair A.
                 hxz[x, y] = k > 0 ? Complex.ImaginaryOne * (kx / k) * h - (kz / k) * h : 0;
             }
         var dy = Inverse2D(hy, n);
@@ -107,7 +107,8 @@ public class WaveSamplerTests
         for (int y = 0; y < n; y += 3)
             for (int x = 0; x < n; x += 3)
             {
-                var p = new Vector2(x + 0.5f, y + 0.5f) * (s.PatchSize / n); // texel centres, where the shader shows texel (x, y)
+                // WHY: texel centres, where the shader shows texel (x, y)
+                var p = new Vector2(x + 0.5f, y + 0.5f) * (s.PatchSize / n);
                 worstY = Math.Max(worstY, Math.Abs(sampler.Sample(p).Height - s.HeightScale * dy[x, y].Real));
                 peak = Math.Max(peak, Math.Abs(s.HeightScale * dy[x, y].Real));
                 await Assert.That(Math.Abs(dy[x, y].Imaginary)).IsLessThan(1e-6);
@@ -115,13 +116,14 @@ public class WaveSamplerTests
         await Assert.That(worstY).IsLessThan(1e-4 * Math.Max(peak, 1));
         await Assert.That(peak).IsGreaterThan(0.1);
 
-        // Horizontal displacement: refinement off, so the height at p + D(p) needs D. Recover it with refinement on.
+        // WHY: Horizontal displacement: refinement off, so the height at p + D(p) needs D. Recover it with refinement on.
         sampler.Iterations = 6;
         double worstMoved = 0;
         for (int y = 1; y < n; y += 7)
             for (int x = 2; x < n; x += 7)
             {
-                var p = new Vector2(x + 0.5f, y + 0.5f) * (s.PatchSize / n); // texel centres, where the shader shows texel (x, y)
+                // WHY: texel centres, where the shader shows texel (x, y)
+                var p = new Vector2(x + 0.5f, y + 0.5f) * (s.PatchSize / n);
                 var moved = p + l * new Vector2((float)dxz[x, y].Real, (float)dxz[x, y].Imaginary);
                 worstMoved = Math.Max(worstMoved, Math.Abs(sampler.Sample(moved).Height - s.HeightScale * dy[x, y].Real));
             }
@@ -162,7 +164,7 @@ public class WaveSamplerTests
         {
             float p = i * 0.73f - 40f;
             double th = k * p + w * t + 0.3;
-            // Undisplaced p moves to p - chop a sin(th) and sits at height a cos(th).
+            // WHY: Undisplaced p moves to p - chop a sin(th) and sits at height a cos(th).
             var s = sampler.Sample(new Vector2((float)(p - height * chop * a * Math.Sin(th)), 5f));
             worstH = Math.Max(worstH, Math.Abs(s.Height - height * a * Math.Cos(th)));
             var tangent = Vector3.Normalize(new Vector3((float)(1 - height * chop * a * k * Math.Cos(th)), (float)(-height * a * k * Math.Sin(th)), 0));
@@ -191,7 +193,8 @@ public class WaveSamplerTests
         double l = s.HeightScale * s.Choppiness, centre = 0.5 * s.PatchSize / config.Resolution;
         (Vector2 d, double h) At(Vector2 p)
         {
-            double px = p.X - centre, pz = p.Y - centre; // the texel-centre shift the sampler copies from the shader
+            // WHY: the texel-centre shift the sampler copies from the shader
+            double px = p.X - centre, pz = p.Y - centre;
             double dx = 0, dz = 0, h = 0;
             foreach (var w in waves)
             {
@@ -212,19 +215,20 @@ public class WaveSamplerTests
             var sample = sampler.Sample(p + d);
             worst = Math.Max(worst, Math.Abs(sample.Height - h));
             worstUnrefined = Math.Max(worstUnrefined, Math.Abs(At(p + d).h - h));
-            // Normal against central differences of the refined height.
+            // WHY: Normal against central differences of the refined height.
             const float e = 0.05f;
             var q = p + d;
             float hx = (sampler.Sample(q + new Vector2(e, 0)).Height - sampler.Sample(q - new Vector2(e, 0)).Height) / (2 * e);
             float hz = (sampler.Sample(q + new Vector2(0, e)).Height - sampler.Sample(q - new Vector2(0, e)).Height) / (2 * e);
             worstNormal = Math.Max(worstNormal, (sample.Normal - Vector3.Normalize(new Vector3(-hx, 1, -hz))).Length());
         }
-        await Assert.That(maxShift).IsGreaterThan(0.5); // the swell really is choppy
+        // WHY: the swell really is choppy
+        await Assert.That(maxShift).IsGreaterThan(0.5);
         await Assert.That(worst).IsLessThan(2e-3);
         await Assert.That(worstUnrefined).IsGreaterThan(20 * worst);
         await Assert.That(worstNormal).IsLessThan(5e-3);
 
-        // Rise rate: the vertical velocity of the water particle is dY/dt at fixed p.
+        // WHY: Rise rate: the vertical velocity of the water particle is dY/dt at fixed p.
         sampler.Iterations = 0;
         var p0 = new Vector2(17, -230);
         sampler.SetTime(t + 1e-3);
@@ -245,8 +249,10 @@ public class WaveSamplerTests
             foreach (float open in new[] { 0f, 0.4f, 1f })
                 for (int c = 0; c < 3; c++)
                 {
-                    float lake = (1 - open) * Smoothstep(1f, depth); // only wet enclosed water is a lake
-                    float expected = Smoothstep(full[c], depth) * (1 + (0.15f - 1) * lake); // smoothstep * mix(1, lake_waves, lake)
+                    // WHY: only wet enclosed water is a lake
+                    float lake = (1 - open) * Smoothstep(1f, depth);
+                    // WHY: smoothstep * mix(1, lake_waves, lake)
+                    float expected = Smoothstep(full[c], depth) * (1 + (0.15f - 1) * lake);
                     await Assert.That(calm.Factor(Water(depth, open), c)).IsEqualTo(expected).Within(1e-6f);
                 }
         await Assert.That(calm.Factor(ShorePoint.Deep, 0)).IsEqualTo(1f);
@@ -255,11 +261,12 @@ public class WaveSamplerTests
     [Test]
     public async Task SeaFloorLookupIsBilinearAndDeepOutside()
     {
-        // 3 x 2 samples, 10 m cells, origin (100, 50): depths 2, 4, 6 / 12, 14, 16.
+        // WHY: 3 x 2 samples, 10 m cells, origin (100, 50): depths 2, 4, 6 / 12, 14, 16.
         var floor = SeaFloor.FromHeights([-2f, -4f, -6f, -12f, -14f, -16f], 3, 2, 10f, new Vector2(100, 50));
         await Assert.That(floor.Sample(new Vector2(110, 50)).Depth).IsEqualTo(4f).Within(1e-5f);
         await Assert.That(floor.Sample(new Vector2(115, 55)).Depth).IsEqualTo(10f).Within(1e-5f);
-        await Assert.That(floor.Sample(new Vector2(97, 50)).Depth).IsEqualTo(2f).Within(1e-5f); // clamped edge half cell
+        // WHY: clamped edge half cell
+        await Assert.That(floor.Sample(new Vector2(97, 50)).Depth).IsEqualTo(2f).Within(1e-5f);
         await Assert.That(floor.Sample(new Vector2(94, 50))).IsEqualTo(ShorePoint.Deep);
         await Assert.That(floor.Sample(new Vector2(110, 66))).IsEqualTo(ShorePoint.Deep);
     }
@@ -271,7 +278,7 @@ public class WaveSamplerTests
         var deep = new WaveSampler { Iterations = 0 };
         deep.Configure(config, [24, 8]);
         deep.SetTime(50);
-        // Uniform 4 m deep open water: swell keeps smoothstep(0, 6, 4), chop smoothstep(0, 5, 4).
+        // WHY: Uniform 4 m deep open water: swell keeps smoothstep(0, 6, 4), chop smoothstep(0, 5, 4).
         var heights = Enumerable.Repeat(-4f, 16 * 16).ToArray();
         var shallow = new WaveSampler { Iterations = 0, Floor = SeaFloor.FromHeights(heights, 16, 16, 100f, new Vector2(-800, -800)) };
         shallow.Configure(config, [24, 8]);
@@ -301,7 +308,7 @@ public class WaveSamplerTests
         var points = Enumerable.Range(0, 300).Select(_ => new Vector2(Uniform(rng, -2000, 2000), Uniform(rng, -2000, 2000))).ToArray();
         var result = new WaveSample[points.Length];
         var times = new List<double>();
-        // Past tiered JIT start-up (tier 0 code is several times slower), as in a running game.
+        // WHY: Past tiered JIT start-up (tier 0 code is several times slower), as in a running game.
         for (int run = 0; run < 3000; run++) sampler.Sample(points, result);
         for (int run = 0; run < 200; run++)
         {
@@ -313,7 +320,7 @@ public class WaveSamplerTests
         times.Sort();
         double median = times[times.Count / 2];
         Console.WriteLine($"300 samples, {swell}+{chop} components, {sampler.Iterations} iterations, {Vector<float>.Count} lanes: median {median:F4} ms");
-        // A Debug build (JIT optimiser off) is about 10x slower.
+        // WHY: A Debug build (JIT optimiser off) is about 10x slower.
         bool optimised = typeof(WaveSampler).Assembly.GetCustomAttributes(typeof(DebuggableAttribute), false).Cast<DebuggableAttribute>().All(d => !d.IsJITOptimizerDisabled);
         await Assert.That(median).IsLessThan(optimised ? budgetMs : 10 * budgetMs);
     }

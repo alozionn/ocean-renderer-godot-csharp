@@ -60,7 +60,8 @@ public class ConfigTests
         var a = OceanConfig.Default;
         var b = a.Clone();
         b.Cascades[1].Fetch = 50_000;
-        b.Cascades[2].HeightScale = 0.3f; // not a spectrum field
+        // WHY: not a spectrum field
+        b.Cascades[2].HeightScale = 0.3f;
         b.Foam.Gain = 7;
         var diff = OceanConfigDiff.Compare(a, b);
         await Assert.That(diff.Spectra).IsEquivalentTo([1]);
