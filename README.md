@@ -39,12 +39,15 @@ of the game build; a project without it adds `<Compile Remove="src/**/*Tests.cs"
 that compiles `src/**/*Tests.cs` also needs `src/features/Ocean/Core/**/*.cs` (excluding the tests) to run them.
 
 With `vendor.ps1`, the entry is `"path": "src/features/Ocean"`, `"dest": "src/features/Ocean"` (`src/features/` must
-exist).
+exist). On the shared standard, list `src/features/Ocean` in `standards.json` `"ignore"`: it is vendored code, so the
+analyzers skip it. Otherwise copy this repo's `.editorconfig` sections keyed `src/features/Ocean/...` (two CA1720,
+one ARCH011 for the timing test in `WaveSamplerTests.cs`, and the baseline), or `-Strict` fails on them.
 
 Coming from a copy at `res://ocean/` (before the `src/` layout, December 2026): the folder moved to
 `src/features/Ocean/` and nothing else changed: same namespace (`Ocean`), same node API, same file names inside it.
-Change `res://ocean/` to `res://src/features/Ocean/` in your scenes (an instance of `ocean.tscn`) and code, and any
-`.editorconfig` sections keyed by `ocean/...`.
+Point your `vendor.json` entry at the new path (above), delete the old `ocean/` folder (two copies are duplicate
+`Ocean` classes), and change `res://ocean/` to `res://src/features/Ocean/` in your scenes (an instance of
+`ocean.tscn`) and code, and any `.editorconfig` sections keyed by `ocean/...`.
 
 Coming from a copy older than the shared standard: everything is in one namespace, `Ocean` (drop `using Ocean.Core.*`,
 `Ocean.Simulation`, `Ocean.Surface`, `Ocean.Foam`; `Ocean.Core.Shore.SeaFloor` is now `Ocean.SeaFloor`), and
