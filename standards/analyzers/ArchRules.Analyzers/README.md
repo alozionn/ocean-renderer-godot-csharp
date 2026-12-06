@@ -12,8 +12,7 @@ dotnet build -c Release -o ../dist; Remove-Item ../dist/*.pdb, ../dist/*.deps.js
 
 | ID | Rule | Default severity |
 |---|---|---|
-| ARCH001 | A `{ }` block body with fewer than `min_body_lines` (3) code lines; `=>` members are exempt | warning |
-| ARCH002 | More than `max_functions_per_file` (10) functions in a file | error |
+| ARCH002 | More than `max_functions_per_file` (20) functions in a file, `=>` and `{ }` alike | error |
 | ARCH003 | Function body > `max_body_lines` (250) | error |
 | ARCH004 | Line wider than `max_line_length` (120), tabs expanded to `tab_width` | warning |
 | ARCH005 | File > `file_warn_lines` (500) | warning |
@@ -24,14 +23,17 @@ dotnet build -c Release -o ../dist; Remove-Item ../dist/*.pdb, ../dist/*.deps.js
 | ARCH010 | Type named `*Manager`, `*Service`, `*Helper(s)`, `*Util(s)`, `*Facade`, `*Wrapper`, `*Controller`, `*Provider` (`banned_type_suffixes`) | error |
 | ARCH011 | In a `pure_folders` folder (`Core`): anything from `pure_forbidden_namespaces` (Godot), or wall time, ticks, `Stopwatch`, `Guid.NewGuid`, `Console` (`pure_forbidden_symbols`) | error |
 | ARCH012 | More than `max_parameters` (5) parameters, class and struct primary constructors included (overrides, interface implementations and record parameters exempt) | error |
-| ARCH013 | More than `max_variables` (8) local variables: locals, `foreach`/`catch`/`out`/pattern variables; a switch arm's pattern variables and nested local functions don't count | error |
 | ARCH014 | A `//` or `/* */` comment that doesn't start with a `comment_tags` tag (`WHY:`, `REF:`); any comment, doc comments included, holding a `comment_banned_markers` word (`TODO`, `FIXME`, `HACK`, `XXX`, `TEMP`) | error |
 | ARCH015 | `#if`/`#elif` whose condition holds a literal (`#if false`, `#elif true`, `#if false \|\| X`) | error |
 | ARCH016 | Empty `catch` block; a catch-all (`catch`, `Exception`, `SystemException`) without `when` that neither throws nor uses its variable | error |
 | ARCH017 | The null-forgiving operator `x!` | error |
-| ARCH018 | A method or property whose whole body is one call to our own code, passing on only parameters, fields, properties, constants or a `new` object of those (overrides and interface implementations exempt) | error |
-| ARCH019 | A private method or local function under `inline_single_caller_lines` (5) code lines with exactly one call site | error |
+| ARCH018 | A method or property whose whole body is one call (`await`, a cast or parentheses around it change nothing) to our own code, passing on only parameters, fields, properties, constants or a `new` object of those (overrides and interface implementations exempt) | error |
 | ARCH020 | An interface with exactly one implementing type in the compilation | error |
+| ARCH022 | A pass-through function (a hop, see below) whose target is another hop: a chain | error |
+
+Retired, and never reused: ARCH001 (minimum body), ARCH013 (local variables), ARCH019 (inline single-caller helpers),
+ARCH021 (one-expression members per file). They measured length where the problem is indirection; ARCH018 and
+ARCH022 measure that directly.
 
 ### Definitions
 - **Function**: a named, hand-written body. Methods, local functions, operators, conversions,
@@ -43,8 +45,6 @@ dotnet build -c Release -o ../dist; Remove-Item ../dist/*.pdb, ../dist/*.deps.js
   Allman vs K&R braces can't change the count. For `=> expr`, it's the lines of `expr`.
   A property's body lines are the sum of its accessors.
 - **File LoC**: every line, including blanks and comments; a trailing newline is not counted.
-- **ARCH001 exemptions** (names imposed from outside): constructors, destructors, overrides,
-  interface implementations. Set `arch.min_body_applies_to_properties = false` to exempt properties too.
 - **ARCH007** walks override chains to the root slot, so `B._Ready` overriding `A._Ready` that overrides
   `Godot.Node._Ready` is allowed (ARCH008 does not fire on `A._Ready` because it's an override, not virtual).
 - **ARCH014**: a tag is the comment's first word followed by a colon, case-sensitive (`// WHY: ...`). Plain comment
@@ -56,14 +56,17 @@ dotnet build -c Release -o ../dist; Remove-Item ../dist/*.pdb, ../dist/*.deps.js
   or a specific exception type makes the catch deliberate; only empty ones are reported then.
 - **ARCH018** looks at calls into this compilation only: a call into the BCL, Godot or R3 is what a function is for.
   Any other expression (an operator, a conditional, a lambda, a call on a call) is logic and not reported.
-- **ARCH019** counts invocations in the compilation. A method used as a method group (delegate, event handler,
-  `Callable.From`) is never reported: whether a lambda reads better there is a judgment call. A recursive helper is
-  left alone. Methods Godot calls by name (signals wired in a scene) have no visible call and are not reported.
+- **ARCH022**: a hop is a method, local function or getter whose body makes exactly one call into this compilation
+  and otherwise only moves values: parameters, locals, fields, properties, constants, `new` objects, casts, `await`,
+  `?.`, `??`, and locals that only feed that call. A branch, loop, assignment, lambda, arithmetic, string
+  interpolation or any other call is work, and a body with work is not a hop. One hop is fine (a handler that sends a
+  command); a hop that calls another hop is reported at the first one. Overrides and interface implementations are
+  never reported (Godot names them), but they still count as the middle of a chain. Recursion is left alone.
 - **ARCH020** counts own classes, structs and records per interface; a type counts for the interfaces it adds, not
   those its base class brings. Each build sees one compilation, so a test seam (a fake that exists only in the test
   project) is declared with a reasoned per-file override in the project block:
-  `[game/.../IClock.cs]` + `dotnet_diagnostic.ARCH020.severity = none  # test seam: tests use FakeClock`.
-  ARCH019 and ARCH020 run at compilation end: they show in builds, not live in the editor.
+  `[src/.../IClock.cs]` + `dotnet_diagnostic.ARCH020.severity = none  # test seam: tests use FakeClock`.
+  ARCH020 and ARCH022 run at compilation end: they show in builds, not live in the editor.
 - **ARCH017** has its own id so a project whose engine API forces `!` can lower it with a reasoned override; with
   nullable disabled (the C# layer's default) `!` does nothing and only hides intent.
 - Generated code (`*.g.cs`, `<auto-generated>`, `[GeneratedCode]`, Godot source generators) is skipped.
@@ -87,22 +90,19 @@ All keys are optional; these are the defaults.
 
 ```ini
 [*.cs]
-arch.min_body_lines = 3
 arch.max_lambda_lines = 4
-arch.inline_single_caller_lines = 5
 arch.max_body_lines = 250
-arch.max_functions_per_file = 10
+arch.max_functions_per_file = 20
 arch.max_line_length = 120
 arch.tab_width = 4
 arch.file_warn_lines = 500
 arch.file_error_lines = 1200
-arch.min_body_applies_to_properties = true
 arch.allowed_override_namespaces = Godot, R3
 arch.comment_tags = WHY, REF
 arch.comment_banned_markers = TODO, FIXME, HACK, XXX, TEMP
 
 # Severity overrides work as usual, e.g.
-# dotnet_diagnostic.ARCH001.severity = suggestion
+# dotnet_diagnostic.ARCH002.severity = suggestion
 ```
 
 For test projects or other folders, override in a nested `.editorconfig` or a `[tests/**.cs]` section.
@@ -117,10 +117,11 @@ files. The expected result is zero ARCH diagnostics.
 ## Things to verify after the first build
 
 1. **Godot hooks**: a `public override void _Ready() => Init();` on a `Node` subclass should produce
-   no ARCH001 and no ARCH007.
+   no ARCH007 and no ARCH022.
 2. **Godot generated partials**: no diagnostics from the `*.generated.cs` files Godot's source
    generators emit. If some slip through, check they carry `<auto-generated>`. If they don't, add
    `generated_code = true` for that path in `.editorconfig`.
 3. **R3**: a custom `Observable<T>` subclass overriding `SubscribeCore` should be clean.
 4. **Records**: `abstract record GameEvent;` with `record UnitDied(...) : GameEvent;` should be clean.
-5. **Line counting**: a method with a 3-line body plus blank lines and comments inside should not trigger ARCH001.
+5. **Hops**: `Task Save(int slot) { var path = Paths[slot]; return Persist(path); }` alone is clean; a second function
+   whose body only calls `Save` is ARCH022 (and ARCH018).

@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -8,12 +6,12 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchRules.Analyzers;
 
-/// <summary>ARCH012 (parameters per function), ARCH013 (local variables per function).</summary>
+/// <summary>ARCH012 (parameters per function).</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SignatureRulesAnalyzer : DiagnosticAnalyzer
 {
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Descriptors.TooManyParameters, Descriptors.TooManyVariables);
+        ImmutableArray.Create(Descriptors.TooManyParameters);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -42,13 +40,6 @@ public sealed class SignatureRulesAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 Descriptors.TooManyParameters, info.Location, info.Name, parameters, config.MaxParameters));
-        }
-
-        var variables = Variables(context.Node).Count();
-        if (variables > config.MaxVariables)
-        {
-            context.ReportDiagnostic(Diagnostic.Create(
-                Descriptors.TooManyVariables, info.Location, info.Name, variables, config.MaxVariables));
         }
     }
 
@@ -82,32 +73,5 @@ public sealed class SignatureRulesAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
         return list?.Parameters.Count ?? 0;
-    }
-
-    /// <summary>
-    /// Every name the function's own body declares: locals, using and for variables, foreach variables, pattern and
-    /// out-var designations, catch variables. A nested local function is a function of its own and counts apart.
-    /// </summary>
-    private static IEnumerable<SyntaxToken> Variables(SyntaxNode function)
-    {
-        var nodes = function.DescendantNodes(n => n == function || !n.IsKind(SyntaxKind.LocalFunctionStatement));
-        foreach (var node in nodes)
-        {
-            var name = node switch
-            {
-                VariableDeclaratorSyntax v when v.Parent?.Parent is not FieldDeclarationSyntax => v.Identifier,
-                ForEachStatementSyntax f => f.Identifier,
-                // WHY: a pattern variable of one switch arm or case label lives in that arm only: not counted.
-                SingleVariableDesignationSyntax d when d.Ancestors()
-                    .SkipWhile(a => a is PatternSyntax or VariableDesignationSyntax)
-                    .First() is not (SwitchExpressionArmSyntax or CasePatternSwitchLabelSyntax) => d.Identifier,
-                CatchDeclarationSyntax c => c.Identifier,
-                _ => default,
-            };
-            if (!name.IsKind(SyntaxKind.None))
-            {
-                yield return name;
-            }
-        }
     }
 }

@@ -2,21 +2,20 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchRules.Analyzers;
 
 /// <summary>
-/// Rules that need the whole compilation: ARCH019 (a short private helper with one caller), ARCH020 (an interface with
-/// one implementation). Each build sees its own compilation: an interface a test double implements in the test
+/// Rules that need the whole compilation: ARCH020 (an interface with one implementation), ARCH022 (a chain of
+/// pass-through functions). Each build sees its own compilation: an interface a test double implements in the test
 /// project still has one implementation in the game, so a test seam gets a reasoned per-file override.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CompilationRulesAnalyzer : DiagnosticAnalyzer
 {
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Descriptors.SingleCaller, Descriptors.SingleImplementation);
+        ImmutableArray.Create(Descriptors.SingleImplementation, Descriptors.HopChain);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -27,11 +26,10 @@ public sealed class CompilationRulesAnalyzer : DiagnosticAnalyzer
 
     private static void Start(CompilationStartAnalysisContext context)
     {
-        var callers = new SingleCallers();
-        context.RegisterSyntaxNodeAction(
-            callers.AddCandidate, SyntaxKind.MethodDeclaration, SyntaxKind.LocalFunctionStatement);
-        context.RegisterOperationAction(callers.CountUse, OperationKind.Invocation, OperationKind.MethodReference);
-        context.RegisterCompilationEndAction(callers.Report);
+        var hops = new Hops();
+        context.RegisterOperationBlockAction(hops.AddBody);
+        context.RegisterOperationAction(hops.AddLocalFunction, OperationKind.LocalFunction);
+        context.RegisterCompilationEndAction(hops.Report);
         context.RegisterCompilationEndAction(ReportSingleImplementations);
     }
 

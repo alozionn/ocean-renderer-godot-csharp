@@ -39,7 +39,7 @@ What building and refining this ocean taught, each with where it is specified. E
 - **Streak anisotropy is report-only:** it stays near 1 because crest lines are as long as trails (9.6).
 
 **Engine and tooling**
-- **Ship builds strip `dev/`:** rebuild normally before the next dev run, or Godot hangs (13).
+- **Ship builds strip `src/dev/`:** rebuild normally before the next dev run, or Godot hangs (13).
 - **Exports skip `.json` by default:** add `*.json` to the export filter or presets, skies and configs go missing (4).
 - **Godot imports every folder:** `docs/`, `tests/` and `.scratch/` carry a `.gdignore` (3).
 
@@ -62,9 +62,9 @@ A session may stop mid-build (usage limits, crashes) and a fresh one may continu
 
 ## 1. Hard constraints
 
-- Godot 4.7, .NET 10 (`Godot.NET.Sdk/4.7.0`, `net10.0`), Forward+, `rendering_device/driver.windows="d3d12"`. Windows desktop is the target, but nothing outside `dev/` may be Windows-specific.
+- Godot 4.7, .NET 10 (`Godot.NET.Sdk/4.7.0`, `net10.0`), Forward+, `rendering_device/driver.windows="d3d12"`. Windows desktop is the target, but nothing outside `src/dev/` may be Windows-specific.
 - All project code is C#. The only third-party code is Calinou's Debug Menu (GDScript, MIT), used in the demo for an FPS readout.
-- Wave simulation runs in GLSL compute through the **main** `RenderingDevice`. No CPU FFT at runtime and no per-frame GPU→CPU readback (readback only in `dev/` and tests).
+- Wave simulation runs in GLSL compute through the **main** `RenderingDevice`. No CPU FFT at runtime and no per-frame GPU→CPU readback (readback only in `src/dev/` and tests).
 - Keep the existing `project.godot` name and `dotnet/project/assembly_name="Tech_ocean"`. The csproj must be `Tech_ocean.csproj`.
 
 ### Performance (non-negotiable)
@@ -105,24 +105,25 @@ Three layers. Each one uses only the public surface of the layer below, and the 
 
 | Layer | Folder | What it is | Ships? |
 |---|---|---|---|
-| **Renderer** | `ocean/` | The drop-in water: one `Ocean` node, its shaders, the config model, the parameter model. No UI, no lights, no sky, no camera, no command line. Copy the folder into any Godot 4.7 C# project and it works. | yes |
-| **Demo** | `demo/` | The showcase scene: sky presets, sun, fog, island terrain, camera, the debug UI, JSON presets. Uses only the renderer's public API. Delete the folder and the renderer still builds. | yes |
-| **Dev** | `dev/` | AI-side tooling: captures, frame bursts, benchmark, GPU self-test. Has its own entry scene. Nothing outside `dev/` references it. | no (stripped before release) |
-| Tests | `tests/` | Small TUnit project for the pure maths. | optional |
+| **Renderer** | `src/features/Ocean/` | The drop-in water: one `Ocean` node, its shaders, the config model, the parameter model. No UI, no lights, no sky, no camera, no command line. Copy the folder into any Godot 4.7 C# project and it works. | yes |
+| **Demo** | `src/features/Demo/` | The showcase scene: sky presets, sun, fog, island terrain, camera, the debug UI, JSON presets. Uses only the renderer's public API. Delete the folder and the renderer still builds. | yes |
+| **Dev** | `src/dev/` | AI-side tooling: captures, frame bursts, benchmark, GPU self-test. Has its own entry scene. Nothing outside `src/dev/` references it. | no (stripped before release) |
+| Tests | `tests/Ocean.Tests/` + `*Tests.cs` | Small TUnit project for the pure maths; the tests sit beside the code in `Core/`. | optional |
 
 ```
 <project>/
-  project.godot                    main scene = res://demo/main.tscn; Debug Menu autoload
+  project.godot                    main scene = res://src/features/Demo/main.tscn; Debug Menu autoload
   Tech_ocean.csproj / .sln
   README.md, LICENSE, THIRD_PARTY_NOTICES.md
-  ocean/                           THE RENDERER
+  src/features/Ocean/              THE RENDERER
     Ocean.cs                       the node: lifetime, per-frame tick scheduling (public API: section 6)
     Ocean.Config.cs                Apply / LoadConfig / SaveConfig and the GPU state the config drives
     Ocean.Shore.cs, Ocean.Bodies.cs  the sea floor and the body fold; the body list (section 10.1)
     Ocean.Water.cs                 SampleWater
     OceanParameters(.Surface).cs   the live parameter sets
     ocean.tscn                     Ocean (Node3D) > Surface (MeshInstance3D + material), Spray (GPUParticles3D)
-    Core/                          pure C#, no Godot types (compiled into the game AND linked into tests)
+    Core/                          pure C#, no Godot types (compiled into the game AND linked into tests);
+                                   each subfolder holds its <Area>Tests.cs (kept out of the game build)
       Spectrum/  Fft/  Scheduling/  Foam/  Mesh/  Gpu/  Config/  Parameters/  Sampling/ (WaveSampler, ShoreCalm)
       Shore/ (SeaFloor: depth, shore distance, open sea; BodyLayer: bodies folded into fine pages)  Bodies/ (WaterBody)
       Floating/ (PlaneFit: heave, pitch, roll through water heights under points; footprint points)
@@ -132,7 +133,7 @@ Three layers. Each one uses only the public surface of the layer below, and the 
     surface/                       OceanMesh, SurfaceUniforms, ShoreTextures (shore data on the GPU), ocean.gdshader, include/ sampling, lighting, foam_composite, shore
     spray/                         spray.gdshader (particle process: spawns from crest foam and surf), spray_draw.gdshader
     assets/                        foam textures + their READMEs
-  demo/
+  src/features/Demo/
     main.tscn                      WorldEnvironment, Sun, Camera, Island, Ocean instance, two ParameterPanels, DemoRoot
     DemoRoot.cs                    wires the demo: loads presets, hands parameter sets to the panels
     camera/FreeFlyCamera.cs
@@ -143,18 +144,18 @@ Three layers. Each one uses only the public surface of the layer below, and the 
     presets/                       ocean_*.json, skies.json
     skies/                         panoramas + READMEs
   addons/debug_menu/               Calinou's Debug Menu v1.2.0
-  dev/
-    dev_main.tscn                  instances demo/main.tscn + DevHarness
+  src/dev/
+    dev_main.tscn                  instances src/features/Demo/main.tscn + DevHarness
     DevHarness(.Runs).cs, Captures.cs, GpuChecks(.WaterSampler).cs, GpuSurface.cs, FoamStats.cs, AssetPrep.cs
-  tests/Ocean.Tests/               TUnit project (links ocean/Core/**)
+  tests/Ocean.Tests/               TUnit project (links src/features/Ocean/Core/** and src/**/*Tests.cs) + GuardTests
 ```
 
 Rules:
-- **`ocean/Core/` is pure C#** (`System.Numerics`, `System.Text.Json`, plain floats). It compiles into the game assembly like any other file, and the TUnit project links the same files (`<Compile Include="../../ocean/Core/**/*.cs" />`). That's what keeps the renderer a single folder to copy: no extra csproj to reference. If a core file touches Godot, the test build fails, which is the guard.
+- **`src/features/Ocean/Core/` is pure C#** (`System.Numerics`, `System.Text.Json`, plain floats). It compiles into the game assembly like any other file, and the TUnit project links the same files (`<Compile Include="../../src/features/Ocean/Core/**/*.cs" />`, tests excluded) and the `*Tests.cs` beside them. That's what keeps the renderer a single folder to copy: no extra csproj to reference. If a core file touches Godot, the test build fails, which is the guard.
 - One file-scoped namespace for the whole project, `Ocean` (tests: `Ocean.Tests`); folders carry the structure. The node is `Ocean.Ocean`.
 - Compact code and comments, no dead code, no Manager/Service layers, no speculative systems. The scope of the parameter system is fixed in section 12; don't grow it.
-- **Ship check:** the csproj has `<Compile Remove="dev/**" Condition="'$(Ship)'=='true'" />`. `dotnet build -p:Ship=true` must succeed, and the demo must run without `dev/`.
-- Godot imports every folder under `res://`: put an empty `.gdignore` in `tests/`, `.scratch/` and `docs/` (screenshots and videos must not be imported into the game). The game csproj needs `<Compile Remove="tests/**;.scratch/**" />`.
+- **Ship check:** the csproj has `<Compile Remove="src/dev/**" Condition="'$(Ship)'=='true'" />`. `dotnet build -p:Ship=true` must succeed, and the demo must run without `src/dev/`.
+- Godot imports every folder under `res://`: put an empty `.gdignore` in `tests/`, `.scratch/` and `docs/` (screenshots and videos must not be imported into the game). The game csproj needs `<Compile Remove="tests/**;.scratch/**" />`; the `*Tests.cs` beside the code are kept out of the game build by `standards/godot/Godot.props` (`<Compile Remove="src/**/*Tests.cs" />`), so the game csproj imports it.
 
 ---
 
@@ -182,12 +183,12 @@ Don't "correct" these from Godot 4.0–4.2 memory.
 | `dFdx/dFdy` inside non-uniform control flow are undefined | Take UV gradients before branching and pass them in |
 | Per-pixel rotated UVs break mip selection | `textureGrad` with gradients rotated by the same matrix |
 | **Panorama orientation:** a panorama's sun at image azimuth `a` (`u = (atan2(x, −z) + π) / 2π`) appears at world azimuth `a − 180° − yaw` for `Environment.SkyRotation.y = yaw`; Godot's panorama is half a turn from that formula, and the sky turns by −yaw | To put a panorama's sun straight ahead (−Z): `yaw = wrap(a + 180°)`. The light points along the same world direction |
-| `OS.GetCmdlineUserArgs()` returns args after `--`; a scene path before `--` overrides the main scene | `<godot> --path . res://dev/dev_main.tscn -- --capture=hero` |
+| `OS.GetCmdlineUserArgs()` returns args after `--`; a scene path before `--` overrides the main scene | `<godot> --path . res://src/dev/dev_main.tscn -- --capture=hero` |
 | `GetViewport().GetTexture().GetImage()` reads the rendered frame back (after `await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw)`) | In-engine captures; no OS window grabbing |
 | `dotnet new sln` on .NET 10 makes `.slnx` | Use `dotnet new sln --format sln` |
 | Imported textures default to no mipmaps and "detect 3D" compression | Foam texture `.import`: `mipmaps/generate=true`, `compress/mode=0`, `detect_3d/compress_to=0`. Panoramas: `mipmaps/generate=true` |
 | `Shader.GetShaderUniformList(getGroups: true)` returns `group_uniforms` entries (usage has `Group`/`Subgroup`) | Surface parameter groups come from the shader's own groups |
-| `rd.TextureGetData` reads back synchronously; `rd.TextureUpdate` needs `CanUpdateBit` | dev/ only |
+| `rd.TextureGetData` reads back synchronously; `rd.TextureUpdate` needs `CanUpdateBit` | src/dev/ only |
 | Write files without a BOM | Godot dislikes BOMs in `.tscn`/`.tres` |
 | Exports include only resources by default | Add `*.json` to the export preset's non-resource filter, or presets, `skies.json` and `ConfigPath` files are missing from builds |
 | A copied addon can keep logging "invalid UID" after import | Run `<godot> --headless --path . --import`; if the warnings remain, delete the addon's `.uid` files and import again |
@@ -197,13 +198,13 @@ Don't "correct" these from Godot 4.0–4.2 memory.
 ## 5. Setup (milestone M0)
 
 ### 5.1 Project
-- `project.godot`: add `"C#"` to `config/features`; `run/main_scene="res://demo/main.tscn"`; `config/version="1.0.0"` (the Debug Menu wants it); window 1920×1080, stretch `canvas_items`/`expand`; `window/vsync/vsync_mode=0`; `anti_aliasing/quality/use_debanding=true`; autoload `DebugMenu="*res://addons/debug_menu/debug_menu.tscn"` and its plugin enabled.
+- `project.godot`: add `"C#"` to `config/features`; `run/main_scene="res://src/features/Demo/main.tscn"`; `config/version="1.0.0"` (the Debug Menu wants it); window 1920×1080, stretch `canvas_items`/`expand`; `window/vsync/vsync_mode=0`; `anti_aliasing/quality/use_debanding=true`; autoload `DebugMenu="*res://addons/debug_menu/debug_menu.tscn"` and its plugin enabled.
 - `Tech_ocean.csproj`: `Godot.NET.Sdk/4.7.0`, `net10.0`, `EnableDynamicLoading`, `RootNamespace` `Ocean`, `Nullable disable`, the `Compile Remove` lines from section 3. No test packages in the game project.
 - `.gitignore`: `.godot/`, `bin/`, `obj/`, `.scratch/`, `local.settings.json`.
 - Solution: `dotnet new sln --format sln`, add the game and the test project.
 
 ### 5.2 TUnit project (`tests/Ocean.Tests/`)
-- `Microsoft.NET.Sdk`, `net10.0`, `OutputType Exe`, `ImplicitUsings enable`, nullable off and `standards/csharp/CSharp.props` imported (the shared standard), `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../ocean/Core/**/*.cs" LinkBase="Core" />`.
+- `Microsoft.NET.Sdk`, `net10.0`, `OutputType Exe`, `ImplicitUsings enable`, nullable off and `standards/csharp/CSharp.props` imported (the shared standard), `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../src/features/Ocean/Core/**/*.cs" Exclude="../../src/**/*Tests.cs" />` and `<Compile Include="../../src/**/*Tests.cs" LinkBase="src" />`.
 - **TUnit only**: no `xunit*`, `NUnit*`, `MSTest*`, `coverlet.collector` or `Microsoft.NET.Test.Sdk`. Run with `dotnet run --project tests/Ocean.Tests`. Style:
   ```csharp
   public class JonswapTests
@@ -220,20 +221,20 @@ Don't "correct" these from Godot 4.0–4.2 memory.
   Check the assertion API against the installed version.
 
 ### 5.3 Local Godot path
-`dev/` needs the Godot executable to launch itself. Ask nothing: look for it in this order and use the first hit: `$env:GODOT_BIN`, `local.settings.json` (`{"godot": "<path>"}`, git-ignored), then search common locations (`Program Files`, the user's Downloads, any `*Godot*4.7*mono*` folder on local drives, limited depth) for `Godot_v4.7*_mono_*console.exe`. Write what you find to `local.settings.json` so later runs reuse it. If you can't find it, stop and say so in your report; that is the one blocker worth stopping for.
+`src/dev/` needs the Godot executable to launch itself. Ask nothing: look for it in this order and use the first hit: `$env:GODOT_BIN`, `local.settings.json` (`{"godot": "<path>"}`, git-ignored), then search common locations (`Program Files`, the user's Downloads, any `*Godot*4.7*mono*` folder on local drives, limited depth) for `Godot_v4.7*_mono_*console.exe`. Write what you find to `local.settings.json` so later runs reuse it. If you can't find it, stop and say so in your report; that is the one blocker worth stopping for.
 
 ### 5.4 Assets (download; never copy from elsewhere on the machine)
 Download into `.scratch/downloads/`, process, and commit only the result. Each committed asset gets a README next to it: source URL, author, licence, download date, and the processing applied.
 
 | Asset | Download | Licence | Processing → result |
 |---|---|---|---|
-| Foam texture (default) | `https://raw.githubusercontent.com/wave-harmonic/crest/master/crest/Assets/Crest/Crest/Textures/foam.png` (751,949 bytes, 512²) | MIT, "Copyright (c) 2019 Wave Harmonic and contributors" (`https://raw.githubusercontent.com/wave-harmonic/crest/master/LICENSE`); keep the full notice in its README | none → `ocean/assets/foam_crest.png` |
-| Foam texture (alternative) | `https://ambientcg.com/get?file=Foam001_2K-JPG.zip` (ambientCG "Foam001", Lennart Demes), map `Foam001_2K-JPG_Opacity.jpg` | CC0 | red channel; stretch levels from the 1st..99th percentile to 0..1; gamma so the mean lands at 0.41 (Crest's mean; its p10/p90 are 0.06/0.73); save greyscale PNG → `ocean/assets/foam_ambientcg_001.png` |
-| Sky: Evening Road 01 (start sky) | `https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/evening_road_01_puresky.jpg` (8192×4096) | CC0 (Poly Haven; Sergej Majboroda original, Jarod Guest sky edits) | downscale to 4096×2048 (high-quality filter), PNG → `demo/skies/evening_road_01_puresky.png` |
+| Foam texture (default) | `https://raw.githubusercontent.com/wave-harmonic/crest/master/crest/Assets/Crest/Crest/Textures/foam.png` (751,949 bytes, 512²) | MIT, "Copyright (c) 2019 Wave Harmonic and contributors" (`https://raw.githubusercontent.com/wave-harmonic/crest/master/LICENSE`); keep the full notice in its README | none → `src/features/Ocean/assets/foam_crest.png` |
+| Foam texture (alternative) | `https://ambientcg.com/get?file=Foam001_2K-JPG.zip` (ambientCG "Foam001", Lennart Demes), map `Foam001_2K-JPG_Opacity.jpg` | CC0 | red channel; stretch levels from the 1st..99th percentile to 0..1; gamma so the mean lands at 0.41 (Crest's mean; its p10/p90 are 0.06/0.73); save greyscale PNG → `src/features/Ocean/assets/foam_ambientcg_001.png` |
+| Sky: Evening Road 01 (start sky) | `https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/evening_road_01_puresky.jpg` (8192×4096) | CC0 (Poly Haven; Sergej Majboroda original, Jarod Guest sky edits) | downscale to 4096×2048 (high-quality filter), PNG → `src/features/Demo/skies/evening_road_01_puresky.png` |
 | Skies: stylised sunsets | `https://opengameart.org/sites/default/files/sbs_-_cloudy_skyboxes_-_panorama_0.zip` ("Cloudy Skyboxes", Screaming Brain Studios) | CC0 (the pack's License.txt) | unmodified 2048×1024 PNGs: `Panorama/Panorama_Sky_07…png` → `sbs_cloudy_sky_07.png` (pastel), `…_03…` → `sbs_cloudy_sky_03.png` (amber), `…_17…` → `sbs_cloudy_sky_17.png` (violet); match the files by number |
 | Debug Menu | `https://github.com/godot-extended-libraries/godot-debug-menu/archive/refs/tags/v1.2.0.zip` | MIT (Hugo Locurcio and contributors) | copy its `addons/debug_menu/` folder, keep its LICENSE |
 
-Image processing runs once from `dev/AssetPrep.cs` (`--prepare-assets`), using Godot's `Image` API, so it needs no external tools. The Poly Haven API (`https://api.polyhaven.com/files/<asset_id>`, "tonemapped" entry) gives current URLs if a link moves. If a download fails, retry; if a source is gone, use the procedural fallback (foam) or the procedural sky, and report it.
+Image processing runs once from `src/dev/AssetPrep.cs` (`--prepare-assets`), using Godot's `Image` API, so it needs no external tools. The Poly Haven API (`https://api.polyhaven.com/files/<asset_id>`, "tonemapped" entry) gives current URLs if a link moves. If a download fails, retry; if a source is gone, use the procedural fallback (foam) or the procedural sky, and report it.
 
 **Gate M0:** game builds and runs the empty demo scene; one TUnit test passes; `dotnet build -p:Ship=true` passes; assets downloaded, processed and documented; `local.settings.json` written; `LICENSE` and `THIRD_PARTY_NOTICES.md` exist (section 16).
 
@@ -267,7 +268,7 @@ public partial class Ocean : Node3D
 
 ## 7. Configuration **(new: plain C# + JSON)**
 
-Plain classes in `ocean/Core/Config/`, serialised with `System.Text.Json` (camelCase, enums as strings, indented, invariant culture, unknown fields ignored, missing fields keep defaults).
+Plain classes in `src/features/Ocean/Core/Config/`, serialised with `System.Text.Json` (camelCase, enums as strings, indented, invariant culture, unknown fields ignored, missing fields keep defaults).
 
 ```csharp
 public sealed class OceanConfig
@@ -284,7 +285,7 @@ public sealed class FoamConfig { Bias, Gain, InjectRate, Decay, FreshDecay, Diff
 ```
 - Ranges, steps and `exp` flags for the UI live next to the fields as attributes or a static table in core (e.g. `[Range(4, 2000, 0.1, Exp = true)]`). The parameter model (section 12) reads them.
 - `Surface` holds only what differs from the shader defaults: floats as numbers, colours as `"#rrggbb"` or `[r, g, b]`.
-- `OceanConfig.Default` = the calm preset below. The demo ships `demo/presets/ocean_calm.json` and `ocean_breeze.json`. The demo's ocean instance sets `ConfigPath` to breeze (more dramatic, the first impression); the dev foam targets are defined on calm.
+- `OceanConfig.Default` = the calm preset below. The demo ships `src/features/Demo/presets/ocean_calm.json` and `ocean_breeze.json`. The demo's ocean instance sets `ConfigPath` to breeze (more dramatic, the first impression); the dev foam targets are defined on calm.
 
 **Calm (default):**
 
@@ -338,7 +339,7 @@ Spectrum lessons:
 
 ### 8.4 C# side
 - `OceanPipelines` loads and frees all compute shaders and pipelines (pipelines before shaders).
-- `OceanCascade`: textures (usage `StorageBit | SamplingBit | CanCopyFromBit`, `CanCopyToBit` where cleared, `CanUpdateBit` on h0), mip views, uniform sets created once, push-constant byte arrays preallocated and written through `PushConstantLayout` (offsets by field name; no `BitConverter.GetBytes` per tick). Free order: `Texture2Drd.TextureRdRid = default` → uniform sets → mip views → textures. A few `internal` members (texture RIDs, h0 upload) for `dev/GpuChecks`.
+- `OceanCascade`: textures (usage `StorageBit | SamplingBit | CanCopyFromBit`, `CanCopyToBit` where cleared, `CanUpdateBit` on h0), mip views, uniform sets created once, push-constant byte arrays preallocated and written through `PushConstantLayout` (offsets by field name; no `BitConverter.GetBytes` per tick). Free order: `Texture2Drd.TextureRdRid = default` → uniform sets → mip views → textures. A few `internal` members (texture RIDs, h0 upload) for `src/dev/GpuChecks`.
 - `Ocean._ExitTree` frees foam fields, cascades, pipelines.
 
 ### 8.5 Scheduling (`TickScheduler`)
@@ -476,7 +477,7 @@ float foam_lace(float body, float detail, float softness) {   // Crest-style ero
 | foam_relief | 0.3 | foam_wrap | 0.35 |
 | milk_color / strength / range | (0.5,0.55,0.56) / 0.15 / 1.5 | shore_fade_distance / edge_foam_width / edge_foam_strength | 0.3 / 0.8 / 0.9 |
 
-### 9.6 Measured targets (`dev/FoamStats`)
+### 9.6 Measured targets (`src/dev/FoamStats`)
 After 8 s at the calm preset from the hero pose, read back the near field once; over its central 128 m × 128 m:
 - `fresh > 0.3` (whitecaps): **0.3–3 %** (previous build: 1.3 %).
 - `density > 0.15` (trails): **3–15 %** (previous build: 14.8 %).
@@ -537,9 +538,9 @@ Upload: atlas RGBA32F (pages in rows of ⌈√n⌉), index R32F (page + 1, `texe
 
 ## 11. Demo scene (milestone M2/M4)
 
-- **`demo/main.tscn`** holds WorldEnvironment, Sun (`DirectionalLight3D`, shadows off), Camera, Island, an `ocean.tscn` instance, `DemoRoot`, and two `ParameterPanel` instances (Ocean: docked left, F1; Environment: bottom-right, F2).
+- **`src/features/Demo/main.tscn`** holds WorldEnvironment, Sun (`DirectionalLight3D`, shadows off), Camera, Island, an `ocean.tscn` instance, `DemoRoot`, and two `ParameterPanel` instances (Ocean: docked left, F1; Environment: bottom-right, F2).
 - **Environment:** sky background; ambient and reflections from sky; ACES tonemap (`tonemap_mode` 3), `tonemap_white` 6; depth fog with `fog_light_color` (0.9, 0.82, 0.76), `fog_density` 0.0005 (0.0008 washes out high views), `fog_aerial_perspective` 1, `fog_sky_affect` 0; glow on with `glow_hdr_threshold` 1.2 (other glow settings at engine defaults). No SSR, SSAO, SDFGI, volumetric fog or shadows.
-- **Skies** (`demo/presets/skies.json`, loaded by `SkyRig`; `Sky.RadianceSize = Size256`, sky energy 1; panoramas yawed per section 4 so the sun is straight ahead of the default camera):
+- **Skies** (`src/features/Demo/presets/skies.json`, loaded by `SkyRig`; `Sky.RadianceSize = Size256`, sky energy 1; panoramas yawed per section 4 so the sun is straight ahead of the default camera):
 
   | Id | File | Sun azimuth in image | Elevation | Sun colour | Sun energy |
   |---|---|---|---|---|---|
@@ -550,16 +551,16 @@ Upload: atlas RGBA32F (pages in rows of ⌈√n⌉), index R32F (page + 1, `texe
   | `violet_sunset` | `sbs_cloudy_sky_17.png` | 89.8 | 14.2 | (1, 0.75, 0.6) | 1.5 |
 
   All five rows are verified by capture. Automatic measurement from the image (brightest pixel, or warmth × brightness) is unreliable on these tonemapped sunsets: it lands on haze below the disc and was off by up to 13° of elevation, so don't build it. **Verify by capture instead**: camera at `0,15,0,0,0` (level, yaw 0), find the painted disc's pixel (x, y), then azimuth error = `atan((x − 960)/960 · tan(hfov/2))` (hfov/2 from vertical fov 70° at 16:9: `tan = 0.7 · 16/9`), elevation = `atan((540 − y)/540 · tan(35°))`. Add the azimuth error to the table value; the glint must sit under the disc. Keep the procedural sky's ground non-black.
-- **Island** (`demo/props/island_terrain.tscn`, `IslandTerrain.cs`): a seeded heightmap ported from Mushrook (`GridData.generateHeightMap`): Perlin fbm (frequency 0.02 per cell, 4 octaves) with two layers of domain warping, × `MaxHeight` 15, lifted +2 and sunk towards `SeaFloor` −8 by a radial smoothstep falloff from 0.45 of the radius, so it reads as islands in open water; below sea level depth is squared (`h² / SeaFloor`) so coasts get clear shallows before the drop-off. 256 × 256 cells of 4 m (≈1 km), centred at (250, 0, −700), right of the glint; heights in band units × `HeightScale` 4 m. `island_terrain.gdshader` ports Mushrook's colour bands (muddy sand under water, sand, grass, hill, mountain, snow), land decoded with pow 2.2 so it keeps its saturation under ACES, the seabed left as authored (light sand: decoded it reads as deep water). Caustics also ported: Mushrook's ridged cellular noise (seamless 512² texture), two scrolling rotated layers multiplied, `pow(·, 2)` to focus the mid-grey texture into lines, × 3, 0.05 repeats per metre, fading in over 0.6 m below sea level and out over 12 m of depth. `Seed` 7 by default (captures stay deterministic); the Environment panel has **Island seed** and **New island** (random seed). No collision. Every generation raises `Generated`; `DemoRoot` builds a `SeaFloor` from `WorldHeights` and calls `Ocean.SetSeaFloor` (README "Shores and terrain"), which calms the waves in the shallows and drives shore foam, surf, spray and the lagoon tint.
-- **Boat** (`demo/boat/`): Kenney's `ship-pirate-large.glb` (CC0) at ×2.5 (≈33 m), keel 2.5 m below y = 0, turned 180° so the bow faces −Z; starts at (60, 0, −150). `Boat.cs` is a `Floater` on six hull points (kinematic, no physics; README "Floating things"): W/S throttle (reverse at half), A/D rudder scaled by speed, Shift ×3, exponential drag when coasting. `BoatCamera` chases from behind (55 m, pitch −15°, swings in at rate 4), RMB orbits, wheel zooms, never below y = 2. **C** (`DemoRoot.BoatToggleKey`) toggles boat mode: the free-fly camera is disabled and the chase camera made current; `StartInBoat` starts there. The ocean follows whichever camera is current.
-- **Water props** (`demo/props/WaterProps.cs`, created by `DemoRoot`): off the south coast a sea stack (faceted sphere, waterline radius 7 m, top 15 m, skirt 6 m) at (120, −345), a boulder 1.5 m under the surface (skirt 3 m) at (104, −330), and a 12 × 2.4 m pontoon (floating box, draft 0.5 m, a `Floater` on one point: heave only) on four 0.15 m piles at (166, −326), each registered with `Ocean.AddBody` (10.1); beside it a 1.2 m crate and a 7 m log, `Floater`s on their footprint points (not bodies). The boat is a `WaterBody.Hull` (30 × 11 m, draft 2.5 m), stationary while it is not steered and slower than 0.3 m/s, so a moored boat gets a waterline and lee.
+- **Island** (`src/features/Demo/props/island_terrain.tscn`, `IslandTerrain.cs`): a seeded heightmap ported from Mushrook (`GridData.generateHeightMap`): Perlin fbm (frequency 0.02 per cell, 4 octaves) with two layers of domain warping, × `MaxHeight` 15, lifted +2 and sunk towards `SeaFloor` −8 by a radial smoothstep falloff from 0.45 of the radius, so it reads as islands in open water; below sea level depth is squared (`h² / SeaFloor`) so coasts get clear shallows before the drop-off. 256 × 256 cells of 4 m (≈1 km), centred at (250, 0, −700), right of the glint; heights in band units × `HeightScale` 4 m. `island_terrain.gdshader` ports Mushrook's colour bands (muddy sand under water, sand, grass, hill, mountain, snow), land decoded with pow 2.2 so it keeps its saturation under ACES, the seabed left as authored (light sand: decoded it reads as deep water). Caustics also ported: Mushrook's ridged cellular noise (seamless 512² texture), two scrolling rotated layers multiplied, `pow(·, 2)` to focus the mid-grey texture into lines, × 3, 0.05 repeats per metre, fading in over 0.6 m below sea level and out over 12 m of depth. `Seed` 7 by default (captures stay deterministic); the Environment panel has **Island seed** and **New island** (random seed). No collision. Every generation raises `Generated`; `DemoRoot` builds a `SeaFloor` from `WorldHeights` and calls `Ocean.SetSeaFloor` (README "Shores and terrain"), which calms the waves in the shallows and drives shore foam, surf, spray and the lagoon tint.
+- **Boat** (`src/features/Demo/boat/`): Kenney's `ship-pirate-large.glb` (CC0) at ×2.5 (≈33 m), keel 2.5 m below y = 0, turned 180° so the bow faces −Z; starts at (60, 0, −150). `Boat.cs` is a `Floater` on six hull points (kinematic, no physics; README "Floating things"): W/S throttle (reverse at half), A/D rudder scaled by speed, Shift ×3, exponential drag when coasting. `BoatCamera` chases from behind (55 m, pitch −15°, swings in at rate 4), RMB orbits, wheel zooms, never below y = 2. **C** (`DemoRoot.BoatToggleKey`) toggles boat mode: the free-fly camera is disabled and the chase camera made current; `StartInBoat` starts there. The ocean follows whichever camera is current.
+- **Water props** (`src/features/Demo/props/WaterProps.cs`, created by `DemoRoot`): off the south coast a sea stack (faceted sphere, waterline radius 7 m, top 15 m, skirt 6 m) at (120, −345), a boulder 1.5 m under the surface (skirt 3 m) at (104, −330), and a 12 × 2.4 m pontoon (floating box, draft 0.5 m, a `Floater` on one point: heave only) on four 0.15 m piles at (166, −326), each registered with `Ocean.AddBody` (10.1); beside it a 1.2 m crate and a 7 m log, `Floater`s on their footprint points (not bodies). The boat is a `WaterBody.Hull` (30 × 11 m, draft 2.5 m), stationary while it is not steered and slower than 0.3 m/s, so a moored boat gets a waterline and lee.
 - **`FreeFlyCamera`:** WASD, Q/E down/up, hold RMB to look (start it in `_UnhandledInput` so UI clicks never start it, release in `_Input`), Shift ×5, wheel ×1.2 speed. Default pose = `overview` (0, 52, −40, pitch −33°, yaw −24°: island and glint in view, breeze crests in front; mind the row-major basis), `fov` 70, `far` 8000.
 
 ## 12. Parameters and the generic UI (milestone M4) **(new)**
 
 Systems describe their state; one generic presenter shows whatever it is given. The UI never knows what an ocean is.
 
-**Model (`ocean/Core/Parameters/`, pure C#):**
+**Model (`src/features/Ocean/Core/Parameters/`, pure C#):**
 - `Parameter`: `Id`, `Label`, `Group`, `Order`, `Kind`, plus kind-specific metadata, a getter/setter pair and an event `Changed`. The parameter is the **single source of truth**: rows never cache values. Code changes, preset loads and UI edits all raise `Changed`.
 - `ParameterKind` is **closed**: `Float` (min, max, step, exp), `Int`, `Bool`, `Enum` (options), `Color`, `Action` (a button), `Readout` (read-only live value, refreshed a few times per second). Don't add kinds.
 - `ApplyMode`: `Live` (every change) or `OnRelease` (only when a drag ends). Spectrum fields use `OnRelease`, since each change regenerates a spectrum.
@@ -567,17 +568,17 @@ Systems describe their state; one generic presenter shows whatever it is given. 
 
 **What the ocean exposes (`Ocean.Parameters`):** "Cascade 0/1/2" (the `CascadeConfig` fields), "Foam field" (`FoamConfig` fields plus `FoamTexture` as an Enum), "Surface" (built at runtime from `GetShaderUniformList(getGroups: true)`: hinted floats → Float, `source_color` → Color, `hint_enum` → Enum, grouped by `group_uniforms`), and "Ocean" (Resolution as an Enum, plus Readouts: tick rate, cascades ticked per second, foam coverage estimate if cheap; otherwise skip it). Setters write the live config and call the same paths as `Apply`.
 
-**Presenter (`demo/ui/ParameterPanel`):**
-- A panel scene (title, scroll container, VBox) styled by `demo_theme.tres`, and one row scene per kind in `demo/ui/rows/`. The editor owns how rows look; code never builds or styles controls beyond instancing a row scene.
+**Presenter (`src/features/Demo/ui/ParameterPanel`):**
+- A panel scene (title, scroll container, VBox) styled by `demo_theme.tres`, and one row scene per kind in `src/features/Demo/ui/rows/`. The editor owns how rows look; code never builds or styles controls beyond instancing a row scene.
 - `ParameterPanel.Show(IEnumerable<ParameterSet>)`: one foldable section per set, sub-sections per group, one row per parameter, bound both ways. Rows unsubscribe on exit.
 - `MouseFilter = Stop` so dragging a slider never moves the camera. Toggle key per panel (F1, F2). **Open when the demo starts** (new users won't find hidden panels); the title says which key hides it. Only in debug builds.
 - **`DemoRoot`** is the only place that knows both sides: it gets the ocean via an exported `NodePath`, builds the panels' sets, and adds the demo's own sets:
-  - "Presets" set: an Enum of `demo/presets/ocean_*.json`, Load (Action), and Save to `user://ocean_custom.json` (Action);
+  - "Presets" set: an Enum of `src/features/Demo/presets/ocean_*.json`, Load (Action), and Save to `user://ocean_custom.json` (Action);
   - "Environment" set (F2 panel): sky Enum, Sky Yaw, Sun Elevation, Sky Energy, Sun Energy, glow on/off.
 
 ## 13. Dev tooling (milestone M1 onwards) **(new)**
 
-Everything here lives in `dev/` and runs from `dev/dev_main.tscn`, which instances `demo/main.tscn` and adds `DevHarness`. Command: `<godot> --path . res://dev/dev_main.tscn -- <args>`. No external scripts, no OS window capture, no Movie Maker.
+Everything here lives in `src/dev/` and runs from `src/dev/dev_main.tscn`, which instances `src/features/Demo/main.tscn` and adds `DevHarness`. Command: `<godot> --path . res://src/dev/dev_main.tscn -- <args>`. No external scripts, no OS window capture, no Movie Maker.
 
 | Arg | Does |
 |---|---|
@@ -597,7 +598,7 @@ Everything here lives in `dev/` and runs from `dev/dev_main.tscn`, which instanc
 
 Look at the full-resolution captures, not only the contact sheet: a downscaled sheet can invent speckle — and it hides seams. Crop regions at 1:1 (a small script under `.scratch/` is fine).
 
-`dotnet build -p:Ship=true` strips `dev/` from the assembly; rebuild normally before the next dev run, or `dev_main.tscn` cannot instance `DevHarness` and Godot never quits.
+`dotnet build -p:Ship=true` strips `src/dev/` from the assembly; rebuild normally before the next dev run, or `dev_main.tscn` cannot instance `DevHarness` and Godot never quits.
 
 ## 14. Visual verification
 
@@ -634,12 +635,12 @@ Yaw 0 faces the sun on every panorama preset. Bursts at `close_down` and `hero`:
 - **FFT:** `ReferenceFft` (CPU Stockham with fft.glsl's exact indexing) equals a naive inverse DFT for N = 8, 64, 512; real-field packing recovers two fields from one complex transform.
 - **Scheduling:** at 1400 fps over 10 s each cascade ticks 600 ± 1 times and no frame records more than one cascade or the fields; at 30 fps everything ticks every frame; simulated time = elapsed × TimeScale.
 - **Foam math:** shift and snapping, the `k` clamp and stencil widening, a CPU reference step (steady state ≈ `inject_rate/decay` capped at 1, `fresh ≤ density`, 60 vs 120 Hz within 5 %).
-- **Push constants:** parse the `push_constant` block of every `.glsl` under `ocean/` (std430: scalars 4, vec2 8 aligned 8, vec4 16 aligned 16), assert sizes and offsets match the C# layouts field by field and are multiples of 16. This catches the most common silent bug.
+- **Push constants:** parse the `push_constant` block of every `.glsl` under `src/features/Ocean/` (std430: scalars 4, vec2 8 aligned 8, vec4 16 aligned 16), assert sizes and offsets match the C# layouts field by field and are multiples of 16. This catches the most common silent bug.
 - **Config:** JSON round-trip of `OceanConfig` (incl. colours and enums, invariant culture under `de-DE`); a file missing fields keeps defaults; the config diff reports exactly the changed cascade spectra.
 - **Parameters:** setting a value raises `Changed` once and not for the same value; `OnRelease` parameters apply only on commit.
 - **Bodies** (`BodyTests`): circle, yawed box and capsule distances; nothing folds without stationary bodies; a grounded rock is land with a sloping foot; a floating hull keeps the depth under it (aground it is land); a submerged reef is shallow open water with no waterline; bodies lower the depth but not the wave depth (they break waves, not calm them); pages equal the terrain beyond the blend and are continuous across page borders; the lee is downwind only and the calm (GPU formula and CPU sampler) takes it; crests travel against the wind vector.
 
-### 15.2 GPU checks (`dev/GpuChecks.cs`, via `--selftest`)
+### 15.2 GPU checks (`src/dev/GpuChecks.cs`, via `--selftest`)
 - GPU h0 at 512² equals `InitialSpectrum` at 64 random texels (relative 1e-3).
 - A single uploaded mode, ticked to t = 0.37 s and read back, matches the analytic single wave (displacement 1e-3 m, slope 1e-3, J 2e-3; `Dx`'s sign sharpens crests; J minimum `1 − λka`).
 - Mip chain of a constant input equals the constant.
@@ -650,7 +651,7 @@ Yaw 0 faces the sun on every panorama preset. Bursts at `close_down` and `hero`:
 - `LICENSE`: MIT, `Copyright (c) 2026 <AUTHOR>`. Leave `<AUTHOR>` as a literal placeholder for the owner (the published repository carries the owner's name) to fill in.
 - `README.md` credits the sources in section 20 (Tessendorf, Sea of Thieves, Atlas, Acerola, 2Retr0, Crest, Mikkelsen, JONSWAP/Horvath) and embeds the showcase video.
 - `THIRD_PARTY_NOTICES.md`: Crest foam texture (URL + full MIT notice); ambientCG Foam001 (CC0, credit Lennart Demes); Evening Road 01 (Poly Haven, CC0, Sergej Majboroda and Jarod Guest); Cloudy Skyboxes (Screaming Brain Studios, CC0); Debug Menu (Hugo Locurcio and contributors, MIT).
-- `README.md`: what it is; drop-in usage (copy `ocean/`, instance `ocean.tscn`, optional JSON config, `Apply`/`LoadConfig`/`Parameters`); the demo keys (F1 ocean panel, F2 environment panel, F3 Debug Menu; WASD, Q/E, hold RMB, Shift, wheel); config format with an example; how per-frame GPU work is scheduled; the foam pipeline in one paragraph; how to run the tests (`dotnet run --project tests/Ocean.Tests`, `<godot> --path . res://dev/dev_main.tscn -- --selftest`); measured FPS; asset credits. Keep `dev/` documented in its own short `dev/README.md`.
+- `README.md`: what it is; drop-in usage (copy `src/features/Ocean/`, instance `ocean.tscn`, optional JSON config, `Apply`/`LoadConfig`/`Parameters`); the demo keys (F1 ocean panel, F2 environment panel, F3 Debug Menu; WASD, Q/E, hold RMB, Shift, wheel); config format with an example; how per-frame GPU work is scheduled; the foam pipeline in one paragraph; how to run the tests (`dotnet run --project tests/Ocean.Tests`, `<godot> --path . res://src/dev/dev_main.tscn -- --selftest`); measured FPS; asset credits. Keep `src/dev/` documented in its own short `src/dev/README.md`.
 
 ## 17. Milestones (commit after each gate: `M<n>: …`)
 
@@ -666,8 +667,8 @@ Yaw 0 faces the sun on every panorama preset. Bursts at `close_down` and `hero`:
 
 ## 18. Done when
 
-1. TUnit and `--selftest` pass; `dotnet build -p:Ship=true` passes and the demo runs without `dev/`.
-2. The demo runs with no errors or warnings; deleting the ocean instance from `demo/main.tscn` leaves a working scene; `ocean/` copied into an empty Godot 4.7 C# project and instanced works with no extra setup (verify in `.scratch/dropin_test/`).
+1. TUnit and `--selftest` pass; `dotnet build -p:Ship=true` passes and the demo runs without `src/dev/`.
+2. The demo runs with no errors or warnings; deleting the ocean instance from `src/features/Demo/main.tscn` leaves a working scene; `src/features/Ocean/` copied into an empty Godot 4.7 C# project and instanced works with no extra setup (verify in `.scratch/dropin_test/`).
 3. Ocean configuration is JSON-loadable; no tuning lives in `.tscn`/`.tres` files.
 4. All three cascades contribute; foam forms bright caps that age into streaky lacy trails and fade; foam targets met; no flicker, tiling, squares or black facets.
 5. FPS targets met under the measurement conditions.

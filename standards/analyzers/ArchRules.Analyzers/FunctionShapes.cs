@@ -9,20 +9,16 @@ namespace ArchRules.Analyzers;
 
 internal sealed class FunctionInfo
 {
-    public FunctionInfo(string name, Location location, int bodyLines, bool hasBlockBody)
+    public FunctionInfo(string name, Location location, int bodyLines)
     {
         Name = name;
         Location = location;
         BodyLines = bodyLines;
-        HasBlockBody = hasBlockBody;
     }
 
     public string Name { get; }
     public Location Location { get; }
     public int BodyLines { get; }
-
-    /// <summary>At least one body is a { } block. ARCH001 measures only those: "=>" is a fine one-liner.</summary>
-    public bool HasBlockBody { get; }
 }
 
 /// <summary>
@@ -53,7 +49,7 @@ internal static class FunctionShapes
 
         var token = NameToken(node);
         var lines = bodies.Sum(body => LineCounter.BodyLines(body));
-        return new FunctionInfo(token.ValueText, token.GetLocation(), lines, bodies.Any(body => body is BlockSyntax));
+        return new FunctionInfo(token.ValueText, token.GetLocation(), lines);
     }
 
     private static IEnumerable<SyntaxNode?> Bodies(SyntaxNode node) => node switch

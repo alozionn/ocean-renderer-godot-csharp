@@ -6,5 +6,7 @@
   <ItemGroup>
     <!-- FileAccess means Godot's: System.IO.FileAccess from the implicit usings would clash with it everywhere. -->
     <Using Include="Godot.FileAccess" Alias="FileAccess" />
+    <!-- Tests sit beside their feature in src/; the test csproj compiles them, the game never ships them. -->
+    <Compile Remove="src/**/*Tests.cs" />
   </ItemGroup>
 </Project>

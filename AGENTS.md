@@ -12,17 +12,18 @@ brief, kept up to date). Read its "Findings" before changing the look, the foam,
 
 | Folder | What | Ships? |
 |---|---|---|
-| `ocean/` | **The renderer**, a drop-in folder: the `Ocean` node, its shaders, the config and parameter models. No UI, lights, sky, camera or command line. | yes |
-| `demo/` | The showcase scene. Uses only `ocean/`'s public API; delete it and the renderer still builds. | yes |
-| `dev/` | Captures, bursts, bench, GPU self-test (`dev/README.md`). Nothing outside it references it. | no |
-| `tests/` | TUnit for `ocean/Core/`. | no |
+| `src/features/Ocean/` | **The renderer**, a drop-in folder: the `Ocean` node, its shaders, the config and parameter models. No UI, lights, sky, camera or command line. | yes |
+| `src/features/Demo/` | The showcase scene. Uses only `src/features/Ocean/`'s public API; delete it and the renderer still builds. | yes |
+| `src/dev/` | Captures, bursts, bench, GPU self-test (`src/dev/README.md`). Nothing outside it references it. | no |
+| `tests/Ocean.Tests/` | The TUnit project and `GuardTests`; the tests of `Core/` sit beside it as `*Tests.cs`. | no |
 
-- **`ocean/` is vendored by other repos** (`godot_tech/terrain` copies it with its `vendor.json`, `mushrook-3d` gets it
-  through terrain). Its public API (README "Drop-in usage") is a contract: a change to it, or to file paths a consumer
-  loads (`res://ocean/ocean.tscn`), is written down in the commit message and the README so the consumers can follow.
-- `ocean/Core/` is pure C# (`System.Numerics`, `System.Text.Json`): it compiles into the game and is linked into the
-  tests, so the renderer stays one folder with no extra csproj.
-- `dotnet build -p:Ship=true` strips `dev/`; rebuild normally before the next dev run or Godot hangs.
+- **`src/features/Ocean/` is vendored by other repos** at the same path (`godot_tech/terrain` copies it with its
+  `vendor.json`, `mushrook-3d` gets it through terrain). Its public API (README "Drop-in usage") is a contract: a
+  change to it, or to file paths a consumer loads (`res://src/features/Ocean/ocean.tscn`), is written down in the
+  commit message and the README so the consumers can follow.
+- `src/features/Ocean/Core/` is pure C# (`System.Numerics`, `System.Text.Json`): it compiles into the game and is
+  linked into the tests, so the renderer stays one folder with no extra csproj. Its tests travel with it.
+- `dotnet build -p:Ship=true` strips `src/dev/`; rebuild normally before the next dev run or Godot hangs.
 
 ## Look and performance
 
@@ -38,11 +39,13 @@ brief, kept up to date). Read its "Findings" before changing the look, the foam,
 ```powershell
 tools/check.ps1                                                   # fix, build, tests, report (-Strict before main)
 <godot> --headless --path . --import                              # once per fresh checkout, and after changing a .glsl
-<godot> --path . res://dev/dev_main.tscn -- --selftest            # GPU checks and foam targets, exit 0/1
-<godot> --path . res://dev/dev_main.tscn -- --capture=hero,overview --tag=look   # .scratch/captures/
+<godot> --path . res://src/dev/dev_main.tscn -- --selftest            # GPU checks and foam targets, exit 0/1
+<godot> --path . res://src/dev/dev_main.tscn -- --capture=hero,overview --tag=look   # .scratch/captures/
 ```
 
-`<godot>` is the path in `local.settings.json`. All dev flags are in `dev/README.md`. Deviations from the godot layer:
-there is no save and one scene, so no `--fresh`/`--slot` and no `--tour`; `--selftest` and the capture poses are this
-repo's agent checks. Dev flags use `--name=value`. A local, gitignored `override.cfg` (Godot's per-machine override of
-the project settings) decides which monitor the window opens on.
+`<godot>` is the path in `local.settings.json`. All dev flags are in `src/dev/README.md`. Deviations from the godot
+layer: there is no save and one scene, so no `--fresh`/`--slot` and no `--tour`; `--selftest` and the capture poses are
+this repo's agent checks. Dev flags use `--name=value`. **No analytics keys** (general §4): the ocean is a renderer with
+no commands, events or session state; config changes go through `Ocean.Apply`, a node call, not a command, so there is
+no `src/shared/Analytics/keys.txt`. A game that embeds the ocean logs its own commands. A local, gitignored
+`override.cfg` (Godot's per-machine override of the project settings) decides which monitor the window opens on.
