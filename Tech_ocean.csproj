@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="tests/**;.scratch/**" />
-    <Compile Remove="dev/**" Condition="'$(Ship)'=='true'" />
+    <Compile Remove="src/dev/**" Condition="'$(Ship)'=='true'" />
   </ItemGroup>
   <Import Project="standards/godot/Godot.props" />
 </Project>

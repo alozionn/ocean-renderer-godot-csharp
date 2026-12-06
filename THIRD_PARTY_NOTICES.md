@@ -1,6 +1,6 @@
 # Third-party notices
 
-## Crest foam texture — `ocean/assets/foam_crest.png`
+## Crest foam texture — `src/features/Ocean/assets/foam_crest.png`
 Source: https://raw.githubusercontent.com/wave-harmonic/crest/master/crest/Assets/Crest/Crest/Textures/foam.png
 
 ```
@@ -27,16 +27,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## ambientCG Foam001 — `ocean/assets/foam_ambientcg_001.png`
+## ambientCG Foam001 — `src/features/Ocean/assets/foam_ambientcg_001.png`
 "Foam001" by Lennart Demes, ambientCG (https://ambientcg.com). CC0 1.0. Processed (levels, gamma).
 
-## Evening Road 01 (pure sky) — `demo/skies/evening_road_01_puresky.png`
+## Evening Road 01 (pure sky) — `src/features/Demo/skies/evening_road_01_puresky.png`
 Poly Haven (https://polyhaven.com), Sergej Majboroda (original) and Jarod Guest (sky edits). CC0 1.0. Downscaled.
 
-## Cloudy Skyboxes — `demo/skies/sbs_cloudy_sky_*.png`
+## Cloudy Skyboxes — `src/features/Demo/skies/sbs_cloudy_sky_*.png`
 Screaming Brain Studios (https://opengameart.org). CC0 1.0.
 
-## Pirate Kit — `demo/boat/ship-pirate-large.glb`, `demo/boat/Textures/colormap.png`
+## Pirate Kit — `src/features/Demo/boat/ship-pirate-large.glb`, `src/features/Demo/boat/Textures/colormap.png`
 Pirate Kit 2.1 by Kenney (https://www.kenney.nl). CC0 1.0.
 
 ## Debug Menu — `addons/debug_menu/`

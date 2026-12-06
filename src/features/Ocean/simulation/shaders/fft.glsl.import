@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://crdtw6835x6u8"
+path="res://.godot/imported/fft.glsl-a4ada68e87a027dfef5c42defa83d74e.res"
+
+[deps]
+
+source_file="res://src/features/Ocean/simulation/shaders/fft.glsl"
+dest_files=["res://.godot/imported/fft.glsl-a4ada68e87a027dfef5c42defa83d74e.res"]
+
+[params]
+

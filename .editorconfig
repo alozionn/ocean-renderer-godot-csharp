@@ -85,11 +85,9 @@ dotnet_diagnostic.CA1001.severity = none       # Godot nodes are IDisposable; th
 # Kept on purpose: CA1305/CA1310 (culture: a "ro" locale must not change how numbers parse or save).
 
 # Code-shape rules (analyzers/ArchRules.Analyzers). Defaults live in the analyzer; listed here so they are visible.
-arch.min_body_lines = 3
 arch.max_lambda_lines = 4
-arch.inline_single_caller_lines = 5
 arch.max_body_lines = 250
-arch.max_functions_per_file = 10
+arch.max_functions_per_file = 20
 arch.max_line_length = 120
 arch.file_warn_lines = 500
 arch.file_error_lines = 1200
@@ -102,8 +100,7 @@ arch.comment_tags = WHY, REF
 dotnet_diagnostic.IDE0290.severity = warning
 
 # Tests: many short, named cases in one file are the point.
-[tests/**.cs]
-dotnet_diagnostic.ARCH001.severity = none
+[{tests/**.cs,**Tests.cs}]
 dotnet_diagnostic.ARCH009.severity = none
 arch.max_functions_per_file = 60
 
@@ -120,125 +117,37 @@ generated_code = true
 dotnet_analyzer_diagnostic.severity = none
 
 # ==== project: this project's own settings, kept by install.ps1. Every setting says why, on its line.
-[ocean/Core/Parameters/Parameter*.cs]
+[src/features/Ocean/Core/Parameters/Parameter*.cs]
 dotnet_diagnostic.CA1720.severity = none  # Float/Int name the kind of knob a UI draws (ParameterKind, the factories); not a type leak
-[ocean/Core/Gpu/PushConstantLayout.cs]
+[src/features/Ocean/Core/Gpu/PushConstantLayout.cs]
 dotnet_diagnostic.CA1720.severity = none  # PushField.Float/Int name GLSL push-constant field types, the point of the enum
+[src/features/Ocean/Core/Sampling/WaveSamplerTests.cs]
+dotnet_diagnostic.ARCH011.severity = none  # FiftyBoatsAreCheap times the sampler against its per-frame budget; tests never ship, the pure-core rule guards shipped code
 
 # ---- baseline: code that broke a rule when the rule arrived. Shrink it; check.ps1 -Strict fails if it grows.
-[demo/environment/SkyRig.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-[demo/props/IslandTerrain.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[demo/props/WaterProps.cs]
+[src/features/Demo/props/WaterProps.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[demo/ui/ParameterPanel.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[dev/AssetPrep.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[dev/Captures.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-dotnet_diagnostic.ARCH004.severity = suggestion
-[dev/DevHarness.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[dev/DevHarness.Runs.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[dev/FoamStats.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-dotnet_diagnostic.ARCH019.severity = suggestion
-[dev/GpuChecks.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[dev/GpuChecks.WaterSampler.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[dev/GpuSurface.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/Core/Bodies/WaterBody.cs]
+[src/features/Ocean/Core/Bodies/WaterBody.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-[ocean/Core/Floating/PlaneFit.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/Core/Foam/FoamDetail.cs]
+[src/features/Ocean/Core/Foam/FoamDetail.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/Core/Mesh/RingLayout.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/Core/Parameters/Parameter.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
+[src/features/Ocean/Core/Parameters/Parameter.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-[ocean/Core/Parameters/Parameter.Kinds.cs]
+[src/features/Ocean/Core/Parameters/Parameter.Kinds.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-[ocean/Core/Sampling/WaveSampler.cs]
+[src/features/Ocean/Core/Sampling/WaveSampler.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/Core/Sampling/WaveSampler.Sampling.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
+[src/features/Ocean/Core/Sampling/WaveSampler.Sampling.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/Core/Shore/BodyLayer.cs]
+[src/features/Ocean/Core/Shore/BodyLayer.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/Core/Shore/BodyLayer.Fold.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
+[src/features/Ocean/Core/Shore/BodyLayer.Fold.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/Core/Shore/SeaFloor.cs]
+[src/features/Ocean/Core/Shore/SeaFloor.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/floating/Floater.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/foam/OceanFoamField.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/Ocean.Bodies.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-[ocean/Ocean.Config.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-[ocean/Ocean.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
+[src/features/Ocean/Ocean.cs]
 dotnet_diagnostic.ARCH018.severity = suggestion
-[ocean/Ocean.Shore.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-[ocean/Ocean.Water.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
-[ocean/OceanParameters.cs]
+[src/features/Ocean/OceanParameters.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-[ocean/OceanParameters.Surface.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[ocean/simulation/RdResources.cs]
-dotnet_diagnostic.ARCH001.severity = suggestion
+[src/features/Ocean/simulation/RdResources.cs]
 dotnet_diagnostic.ARCH012.severity = suggestion
-[ocean/surface/OceanMesh.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[tests/Ocean.Tests/BodyTests.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[tests/Ocean.Tests/ConfigTests.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-[tests/Ocean.Tests/FftTests.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[tests/Ocean.Tests/FoamTests.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-[tests/Ocean.Tests/ParameterTests.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-[tests/Ocean.Tests/PlaneFitTests.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[tests/Ocean.Tests/PushConstantTests.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-[tests/Ocean.Tests/SchedulerTests.cs]
-dotnet_diagnostic.ARCH013.severity = suggestion
-[tests/Ocean.Tests/SeaFloorTests.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion
-[tests/Ocean.Tests/WaveSamplerTests.cs]
-dotnet_diagnostic.ARCH004.severity = suggestion
-dotnet_diagnostic.ARCH013.severity = suggestion

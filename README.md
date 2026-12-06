@@ -23,22 +23,34 @@ The repository has three layers:
 
 | Folder | What it is |
 |---|---|
-| `ocean/` | **The renderer.** One `Ocean` node, its shaders, sea spray, the sea-floor (shore) input, the config and parameter models. No UI, lights, sky, camera or command line. Copy this folder and you are done. |
-| `demo/` | The showcase scene: sky presets, sun, fog, a seeded island terrain (ported from Mushrook) that feeds the ocean its sea floor, a boat that rides the swell with a chase camera, a fly camera, the parameter panels, JSON presets. |
-| `dev/` | Tooling for development (captures, bursts, benchmark, GPU self-test). Not needed to run anything; see `dev/README.md`. |
-| `tests/` | TUnit tests for the pure maths in `ocean/Core/`. |
+| `src/features/Ocean/` | **The renderer.** One `Ocean` node, its shaders, sea spray, the sea-floor (shore) input, the config and parameter models. No UI, lights, sky, camera or command line. Copy this folder and you are done. |
+| `src/features/Demo/` | The showcase scene: sky presets, sun, fog, a seeded island terrain (ported from Mushrook) that feeds the ocean its sea floor, a boat that rides the swell with a chase camera, a fly camera, the parameter panels, JSON presets. |
+| `src/dev/` | Tooling for development (captures, bursts, benchmark, GPU self-test). Not needed to run anything; see `src/dev/README.md`. |
+| `tests/` | The TUnit project. The tests themselves sit beside the code they test (`src/features/Ocean/Core/**/*Tests.cs`). |
 
 ## Drop-in usage
 
-1. Copy `ocean/` into your Godot 4.7 C# project (keep it at `res://ocean/`).
-2. Instance `ocean/ocean.tscn` in a scene that has a camera, a `DirectionalLight3D` and a `WorldEnvironment`.
+1. Copy `src/features/Ocean/` into your Godot 4.7 C# project **at the same path**, `res://src/features/Ocean/`:
+   `ocean.tscn` names its script and shaders by that path.
+2. Instance `src/features/Ocean/ocean.tscn` in a scene that has a camera, a `DirectionalLight3D` and a `WorldEnvironment`.
 
-Coming from a copy older than the shared standard (before December 2026): everything is in one namespace, `Ocean`
-(drop `using Ocean.Core.*`, `Ocean.Simulation`, `Ocean.Surface`, `Ocean.Foam`; `Ocean.Core.Shore.SeaFloor` is now
-`Ocean.SeaFloor`), and `ocean/core/` is `ocean/Core/`. The node API below is unchanged. Inside `ocean/Core/`,
-`InitialSpectrum.Amplitude`/`Texel` take a `WaveSpectrum`, `FoamFieldMath.Step` a `FoamConfig`,
-`PushConstantLayout.Set` a `System.Numerics.Vector4`, and `ShoreCalm` lost its tuple `Factor`, `Lookup` and `Deep`
-(use `BodyLayer.Lookup` and `ShorePoint.Deep`).
+The folder holds its own tests (`Core/**/*Tests.cs`). The shared standard's `Godot.props` keeps `src/**/*Tests.cs` out
+of the game build; a project without it adds `<Compile Remove="src/**/*Tests.cs" />` to its csproj. A test project
+that compiles `src/**/*Tests.cs` also needs `src/features/Ocean/Core/**/*.cs` (excluding the tests) to run them.
+
+With `vendor.ps1`, the entry is `"path": "src/features/Ocean"`, `"dest": "src/features/Ocean"` (`src/features/` must
+exist).
+
+Coming from a copy at `res://ocean/` (before the `src/` layout, December 2026): the folder moved to
+`src/features/Ocean/` and nothing else changed: same namespace (`Ocean`), same node API, same file names inside it.
+Change `res://ocean/` to `res://src/features/Ocean/` in your scenes (an instance of `ocean.tscn`) and code, and any
+`.editorconfig` sections keyed by `ocean/...`.
+
+Coming from a copy older than the shared standard: everything is in one namespace, `Ocean` (drop `using Ocean.Core.*`,
+`Ocean.Simulation`, `Ocean.Surface`, `Ocean.Foam`; `Ocean.Core.Shore.SeaFloor` is now `Ocean.SeaFloor`), and
+`core/` is `Core/`. Inside `Core/`, `InitialSpectrum.Amplitude`/`Texel` take a `WaveSpectrum`, `FoamFieldMath.Step` a
+`FoamConfig`, `PushConstantLayout.Set` a `System.Numerics.Vector4`, and `ShoreCalm` lost its tuple `Factor`, `Lookup`
+and `Deep` (use `BodyLayer.Lookup` and `ShorePoint.Deep`).
 
 That is all: with no config the ocean uses the calm defaults. The ocean follows the active viewport camera and is lit by
 the scene's light and environment; it never searches the tree for anything else.
@@ -74,7 +86,7 @@ foreach (var set in ocean.Parameters)          // live knobs for your own UI or 
 ## Shores and terrain
 
 The ocean works with any terrain without knowing what it is: hand it the ground heights once, as a grid, and it
-builds a `SeaFloor` (pure C#, `ocean/Core/Shore/`):
+builds a `SeaFloor` (pure C#, `src/features/Ocean/Core/Shore/`):
 
 - **water depth** per sample (sea level − ground);
 - **signed distance to the shoreline** in metres (exact Euclidean distance transform; + in the sea, − on land);
@@ -153,13 +165,13 @@ than drawing a band and surf lines (`--bench`, 1080p). Calm uses the terrain's d
 waves, they do not flatten them.
 
 The demo registers a sea stack, a submerged boulder, a pontoon on four piles off the island's south coast
-(`demo/props/WaterProps.cs`) and its boat, stationary (moored) while it lies still (`DemoRoot`).
+(`src/features/Demo/props/WaterProps.cs`) and its boat, stationary (moored) while it lies still (`DemoRoot`).
 
 ## Sampling the water
 
 `SampleWater` answers "how high is the water here, which way does it slope, how fast is it moving" on the CPU, with no
 GPU readback. It re-evaluates the strongest components of the swell and chop spectra (same seed, phases and conventions
-as the GPU, `ocean/Core/Sampling/WaveSampler.cs`) as a sum of waves, finds the undisplaced point the choppy displacement
+as the GPU, `src/features/Ocean/Core/Sampling/WaveSampler.cs`) as a sum of waves, finds the undisplaced point the choppy displacement
 moves onto the asked xz (two Newton steps), and calms each cascade in shallow water exactly as the shader does
 (`shore_calm` on the sea floor and the bodies' lee). Time is the cascades' own simulation time, so it matches the surface on screen.
 
@@ -179,8 +191,8 @@ need the drawn surface to the centimetre, the same API can sit on an asynchronou
 
 ### Floating things
 
-`Floater` (`ocean/floating/`) is a Node3D that floats whatever is under it: it samples the water under a few points,
-fits heave, pitch and roll to them (`ocean/Core/Floating/PlaneFit.cs`) and follows that pose critically damped, fed
+`Floater` (`src/features/Ocean/floating/`) is a Node3D that floats whatever is under it: it samples the water under a few points,
+fits heave, pitch and roll to them (`src/features/Ocean/Core/Floating/PlaneFit.cs`) and follows that pose critically damped, fed
 the water's own rate of change so it does not lag the swell. It is kinematic: the water sets the pose and nothing
 pushes back, so it never capsizes or drifts and costs one batched `SampleWater` of its points per frame. Move it in
 xz and turn it with `Heading`; it owns its height and tilt.
@@ -194,12 +206,12 @@ AddChild(crate);
 Without `Points` it takes them from its meshes' waterline footprint: one point for something under 1.5 m, two along a
 long thin thing, four corners otherwise. `Draft` is its origin's height above the water, `FloatFrequency` how firmly it
 follows (lower rides over short waves). It finds the first ocean in the tree (group `Ocean.Group`) unless given
-`Water`. The demo boat (`demo/boat/Boat.cs`) is a `Floater` on six hull points that steers itself; the pontoon
+`Water`. The demo boat (`src/features/Demo/boat/Boat.cs`) is a `Floater` on six hull points that steers itself; the pontoon
 (heave only, one point), a crate and a log off the south coast use it too.
 
 ## Sea spray
 
-GPU particles (`ocean/spray/`, the `Spray` child of `ocean.tscn`). Each particle, when it restarts, picks a random
+GPU particles (`src/features/Ocean/spray/`, the `Spray` child of `ocean.tscn`). Each particle, when it restarts, picks a random
 spot around the camera and asks the ocean's own data whether spray belongs there: fresh crest foam from the near foam
 field (freshness above `threshold`: crests, and crests hitting shores and bodies), or a breaking shallow from the sea
 floor. If not, it stays inactive
@@ -231,7 +243,7 @@ Plain JSON (camelCase, unknown fields ignored, missing fields keep their default
 ```
 
 `resolution` is 256, 512 or 1024 per cascade. `foamTexture` is `crest`, `ambientcg_001` or `procedural`. The demo ships
-`demo/presets/ocean_calm.json` (the built-in defaults), `ocean_breeze.json` (the demo starts on it) and `ocean_wine_dark.json` (Homer's wine-dark sea: dark violet water, glittery chop; pair it with the `wine_dark` sky: a low red sun, sky energy 0.4).
+`src/features/Demo/presets/ocean_calm.json` (the built-in defaults), `ocean_breeze.json` (the demo starts on it) and `ocean_wine_dark.json` (Homer's wine-dark sea: dark violet water, glittery chop; pair it with the `wine_dark` sky: a low red sun, sky energy 0.4).
 
 ## How the per-frame GPU work is scheduled
 
@@ -291,11 +303,11 @@ dotnet run --project tests/Ocean.Tests
 ```
 
 ```bash
-<godot> --path . res://dev/dev_main.tscn -- --selftest
+<godot> --path . res://src/dev/dev_main.tscn -- --selftest
 ```
 
-`<godot>` is the Godot 4.7 mono console executable. The TUnit project links `ocean/Core/**` directly (that folder is pure
-C#: if a core file touched Godot, the test build would fail). `--selftest` runs the GPU checks (spectrum vs the CPU
+`<godot>` is the Godot 4.7 mono console executable. The TUnit project links `src/features/Ocean/Core/**` directly and
+the `*Tests.cs` files beside it (that folder is pure C#: if a core file touched Godot, the test build would fail). `--selftest` runs the GPU checks (spectrum vs the CPU
 port, an analytic single wave, mip chains, the water sampler against read-back swell and chop) and the foam field targets.
 
 ## Performance
@@ -322,15 +334,15 @@ for where the remaining time goes.
   density along and across the streak. It stays near 1 (crest lines across the wind are about as long as the trails
   behind them), so `--selftest` reports it as WARN, not FAIL. The streaky look comes from the stretched detail texture.
 - **Sky sun positions.** The three Cloudy Skyboxes suns were measured from captures (the painted disc versus the glint,
-  level camera); warmth × brightness put them 2–11° off. The numbers in `demo/presets/skies.json` are the verified ones.
+  level camera); warmth × brightness put them 2–11° off. The numbers in `src/features/Demo/presets/skies.json` are the verified ones.
 
 ## Building a release
 
-`dotnet build -p:Ship=true` excludes `dev/` from compilation; delete `dev/` (and `tests/`) from an export. The demo runs
+`dotnet build -p:Ship=true` excludes `src/dev/` from compilation; delete `src/dev/` (and `tests/`) from an export. The demo runs
 without them.
 
 Godot exports only resources by default: add `*.json` to the export preset's "Filters to export non-resource files" so
-the presets (`demo/presets/*.json`, including `skies.json`) and any ocean `ConfigPath` ship with the build.
+the presets (`src/features/Demo/presets/*.json`, including `skies.json`) and any ocean `ConfigPath` ship with the build.
 
 ## Credits and references
 

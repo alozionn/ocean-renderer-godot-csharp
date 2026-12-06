@@ -5,7 +5,8 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../ocean/Core/**/*.cs" LinkBase="Core" />
+    <Compile Include="../../src/features/Ocean/Core/**/*.cs" Exclude="../../src/**/*Tests.cs" LinkBase="src/features/Ocean/Core" />
+    <Compile Include="../../src/**/*Tests.cs" LinkBase="src" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="TUnit" Version="1.75.0" />
