@@ -33,6 +33,13 @@ The repository has three layers:
 1. Copy `ocean/` into your Godot 4.7 C# project (keep it at `res://ocean/`).
 2. Instance `ocean/ocean.tscn` in a scene that has a camera, a `DirectionalLight3D` and a `WorldEnvironment`.
 
+Coming from a copy older than the shared standard (before December 2026): everything is in one namespace, `Ocean`
+(drop `using Ocean.Core.*`, `Ocean.Simulation`, `Ocean.Surface`, `Ocean.Foam`; `Ocean.Core.Shore.SeaFloor` is now
+`Ocean.SeaFloor`), and `ocean/core/` is `ocean/Core/`. The node API below is unchanged. Inside `ocean/Core/`,
+`InitialSpectrum.Amplitude`/`Texel` take a `WaveSpectrum`, `FoamFieldMath.Step` a `FoamConfig`,
+`PushConstantLayout.Set` a `System.Numerics.Vector4`, and `ShoreCalm` lost its tuple `Factor`, `Lookup` and `Deep`
+(use `BodyLayer.Lookup` and `ShorePoint.Deep`).
+
 That is all: with no config the ocean uses the calm defaults. The ocean follows the active viewport camera and is lit by
 the scene's light and environment; it never searches the tree for anything else.
 

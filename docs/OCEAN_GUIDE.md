@@ -116,8 +116,11 @@ Three layers. Each one uses only the public surface of the layer below, and the 
   Tech_ocean.csproj / .sln
   README.md, LICENSE, THIRD_PARTY_NOTICES.md
   ocean/                           THE RENDERER
-    Ocean.cs                       the node: public API (section 6), lifetime, tick scheduling
-    Ocean.Water.cs, Ocean.Bodies.cs  SampleWater; the body list and its fold (section 10.1)
+    Ocean.cs                       the node: lifetime, per-frame tick scheduling (public API: section 6)
+    Ocean.Config.cs                Apply / LoadConfig / SaveConfig and the GPU state the config drives
+    Ocean.Shore.cs, Ocean.Bodies.cs  the sea floor and the body fold; the body list (section 10.1)
+    Ocean.Water.cs                 SampleWater
+    OceanParameters(.Surface).cs   the live parameter sets
     ocean.tscn                     Ocean (Node3D) > Surface (MeshInstance3D + material), Spray (GPUParticles3D)
     Core/                          pure C#, no Godot types (compiled into the game AND linked into tests)
       Spectrum/  Fft/  Scheduling/  Foam/  Mesh/  Gpu/  Config/  Parameters/  Sampling/ (WaveSampler, ShoreCalm)
@@ -142,7 +145,7 @@ Three layers. Each one uses only the public surface of the layer below, and the 
   addons/debug_menu/               Calinou's Debug Menu v1.2.0
   dev/
     dev_main.tscn                  instances demo/main.tscn + DevHarness
-    DevHarness.cs, Captures.cs, GpuChecks.cs, FoamStats.cs, AssetPrep.cs
+    DevHarness(.Runs).cs, Captures.cs, GpuChecks(.WaterSampler).cs, GpuSurface.cs, FoamStats.cs, AssetPrep.cs
   tests/Ocean.Tests/               TUnit project (links ocean/Core/**)
 ```
 
@@ -200,7 +203,7 @@ Don't "correct" these from Godot 4.0–4.2 memory.
 - Solution: `dotnet new sln --format sln`, add the game and the test project.
 
 ### 5.2 TUnit project (`tests/Ocean.Tests/`)
-- `Microsoft.NET.Sdk`, `net10.0`, `OutputType Exe`, `Nullable enable`, `ImplicitUsings enable`, `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../ocean/Core/**/*.cs" LinkBase="Core" />`.
+- `Microsoft.NET.Sdk`, `net10.0`, `OutputType Exe`, `ImplicitUsings enable`, nullable off and `standards/csharp/CSharp.props` imported (the shared standard), `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../ocean/Core/**/*.cs" LinkBase="Core" />`.
 - **TUnit only**: no `xunit*`, `NUnit*`, `MSTest*`, `coverlet.collector` or `Microsoft.NET.Test.Sdk`. Run with `dotnet run --project tests/Ocean.Tests`. Style:
   ```csharp
   public class JonswapTests
