@@ -26,11 +26,13 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 
 # Each step below returns '' when it went well, else what went wrong.
 
+function Get-Pin($p) { @(git -C $p show "refs/heads/${Branch}:standards/VENDOR.txt" 2>$null)[1] }
+
 function Test-Branch($p) {
     git -C $p rev-parse --verify --quiet "refs/heads/$Branch" | Out-Null
     if ($LASTEXITCODE) { return "SKIPPED: no branch $Branch" }
     # the branch's copy must be this standard; a merge commit in the standard changes the id, not the files
-    $pin = @(git -C $p show "refs/heads/${Branch}:standards/VENDOR.txt" 2>$null)[1]
+    $pin = Get-Pin $p
     if ($pin) { git -C $source diff --quiet $pin $commit }
     if (-not $pin -or $LASTEXITCODE) { return "SKIPPED: $Branch does not have standard $short; roll out first" }
     return ''
@@ -42,6 +44,8 @@ function Send-Main($p) {
     if ($problem) { return $problem }
     git -C $p merge-base --is-ancestor "refs/heads/$Branch" refs/heads/main
     if ($LASTEXITCODE) { return "SKIPPED: $Branch is not merged into main" }
+    git -C $source merge-base --is-ancestor (Get-Pin $p) refs/remotes/origin/main
+    if ($LASTEXITCODE) { return 'SKIPPED: the standard commit it pins is not on GitHub; roll out again' }
     git -C $p push --quiet origin main
     if ($LASTEXITCODE) { return 'PUSH FAILED' }
     return 'pushed'
@@ -133,6 +137,7 @@ $work = {
         if ($code) {
             git merge --abort 2>&1 | Out-File $log -Encoding utf8 -Append
             git switch --quiet $branch 2>&1 | Out-File $log -Encoding utf8 -Append
+            if ($LASTEXITCODE) { return 'undo' }
         }
         return $code
     }
@@ -155,7 +160,8 @@ foreach ($p in $ready) {
 }
 foreach ($j in $jobs) {
     $code = Receive-Job $j.Job -Wait -AutoRemoveJob | Select-Object -Last 1
-    $results += "$($j.Name)  $(if ($code -eq 0) { 'OK' } else { "FAILED, see $($j.Log)" })"
+    $state = switch ($code) { 0 { 'OK' } 'undo' { "MERGE FAILED and could not be undone, see $($j.Log)" } default { "FAILED, see $($j.Log)" } }
+    $results += "$($j.Name)  $state"
 }
 Write-Host "`nstandard $short"
 $results | ForEach-Object { Write-Host $_ -ForegroundColor $(if ($_ -cmatch 'FAILED|SKIPPED') { 'Red' } else { 'Green' }) }
