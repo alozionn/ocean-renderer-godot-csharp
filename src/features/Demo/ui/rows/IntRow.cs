@@ -21,7 +21,7 @@ public partial class IntRow : HBoxContainer, IParameterRow
 
     public override void _ExitTree()
     {
-        if (_p != null) _p.Changed -= Sync;
+        _p?.Changed -= Sync;
     }
 
     void Sync() => _spin.SetValueNoSignal(Convert.ToInt32(_p.Value, CultureInfo.InvariantCulture));

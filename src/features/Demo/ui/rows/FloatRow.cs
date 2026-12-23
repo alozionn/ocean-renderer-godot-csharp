@@ -34,7 +34,7 @@ public partial class FloatRow : HBoxContainer, IParameterRow
 
     public override void _ExitTree()
     {
-        if (_p != null) _p.Changed -= Sync;
+        _p?.Changed -= Sync;
     }
 
     string Format(float v) =>

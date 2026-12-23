@@ -17,7 +17,7 @@ public partial class BoolRow : CheckBox, IParameterRow
 
     public override void _ExitTree()
     {
-        if (_p != null) _p.Changed -= Sync;
+        _p?.Changed -= Sync;
     }
 
     void Sync() => SetPressedNoSignal((bool)_p.Value);

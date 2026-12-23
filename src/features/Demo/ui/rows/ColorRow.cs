@@ -21,7 +21,7 @@ public partial class ColorRow : HBoxContainer, IParameterRow
 
     public override void _ExitTree()
     {
-        if (_p != null) _p.Changed -= Sync;
+        _p?.Changed -= Sync;
     }
 
     // WHY: writing the value back into the picker mid-drag re-derives its hue/saturation from RGB, which snaps the

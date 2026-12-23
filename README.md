@@ -1,10 +1,10 @@
-# FFT Ocean for Godot 4.7 (C#)
+# FFT Ocean for Godot 4.8 (C#)
 
 [![The ocean at the demo's default view: breeze preset, crest foam dissolving into trails, sun glint behind a rock island](docs/ocean_showcase_img.png)](docs/ocean_showcase.mp4)
 
 ▶ **[Watch the showcase video](docs/ocean_showcase.mp4)** (the screenshot links to it too)
 
-A drop-in, GPU-simulated ocean for Godot 4.7 .NET (Forward+). Three FFT cascades run in GLSL compute on the main
+A drop-in, GPU-simulated ocean for Godot 4.8 .NET (Forward+). Three FFT cascades run in GLSL compute on the main
 `RenderingDevice`, a camera-local foam field turns breaking crests into whitecaps that age into soft trails, and a
 single spatial shader does the sky-driven, painterly shading. It runs at well over 1000 fps at 1080p on a current
 desktop GPU.
@@ -13,10 +13,10 @@ desktop GPU.
 
 This project was built by an AI coding agent from a single written brief, [`docs/OCEAN_GUIDE.md`](docs/OCEAN_GUIDE.md), and then
 refined with feedback. The guide is the brief, kept up to date: every technical choice and value in this repository,
-why it was chosen, what was tried and rejected, the engine facts that trip people up (Godot 4.7, D3D12), the
+why it was chosen, what was tried and rejected, the engine facts that trip people up (Godot 4.8, D3D12), the
 verification steps, and the bugs that were already paid for. Read it if you want to understand why the ocean looks and
 performs the way it does, change it without re-learning those lessons, or rebuild it in another engine. Handing it to
-an agent in an empty Godot 4.7 C# project is meant to reproduce this repository; the "Findings" section at the top lists
+an agent in an empty Godot 4.8 C# project is meant to reproduce this repository; the "Findings" section at the top lists
 the hard-won lessons with pointers to where each is specified.
 
 The repository has three layers:
@@ -30,7 +30,7 @@ The repository has three layers:
 
 ## Drop-in usage
 
-1. Copy `src/features/Ocean/` into your Godot 4.7 C# project **at the same path**, `res://src/features/Ocean/`:
+1. Copy `src/features/Ocean/` into your Godot 4.8 C# project **at the same path**, `res://src/features/Ocean/`:
    `ocean.tscn` names its script and shaders by that path.
 2. Instance `src/features/Ocean/ocean.tscn` in a scene that has a camera, a `DirectionalLight3D` and a `WorldEnvironment`.
 
@@ -309,7 +309,7 @@ dotnet run --project tests/Ocean.Tests
 <godot> --path . res://src/dev/dev_main.tscn -- --selftest
 ```
 
-`<godot>` is the Godot 4.7 mono console executable. The TUnit project links `src/features/Ocean/Core/**` directly and
+`<godot>` is the Godot 4.8 mono console executable. The TUnit project links `src/features/Ocean/Core/**` directly and
 the `*Tests.cs` files beside it (that folder is pure C#: if a core file touched Godot, the test build would fail). `--selftest` runs the GPU checks (spectrum vs the CPU
 port, an analytic single wave, mip chains, the water sampler against read-back swell and chop) and the foam field targets.
 

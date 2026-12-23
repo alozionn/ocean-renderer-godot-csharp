@@ -7,7 +7,7 @@ Not shipped: `dotnet build -p:Ship=true` excludes this folder, and nothing outsi
 <godot> --path . res://src/dev/dev_main.tscn -- --capture=hero,close --tag=look
 ```
 
-`<godot>` is the Godot 4.7 mono console executable; its path is kept in the git-ignored `local.settings.json`
+`<godot>` is the Godot 4.8 mono console executable; its path is kept in the git-ignored `local.settings.json`
 (`{"godot": "<path>"}`). Output goes to `.scratch/` (git-ignored).
 
 | Argument | Does |

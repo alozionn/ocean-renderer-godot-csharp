@@ -1,12 +1,12 @@
-# Ocean guide: drop-in FFT ocean for Godot 4.7 (C#)
+# Ocean guide: drop-in FFT ocean for Godot 4.8 (C#)
 
-This file is the complete brief. Build the project it describes in **this folder**, which already holds an empty Godot 4.7 project. Everything you need is in this file or downloadable from the URLs it gives. **The only inputs are this folder and those URLs.** Don't read, search or reference anything else on this machine. The one exception is locating the Godot executable (section 5.3).
+This file is the complete brief. Build the project it describes in **this folder**, which already holds an empty Godot 4.8 project. Everything you need is in this file or downloadable from the URLs it gives. **The only inputs are this folder and those URLs.** Don't read, search or reference anything else on this machine. The one exception is locating the Godot executable (section 5.3).
 
 Every technical choice and value below was verified in an earlier build: the simulation, foam and shading are proven. The parts that are new in this build are marked **(new)**: the architecture (renderer / demo / dev split), JSON configuration, the parameter-driven UI, and the in-engine tooling. Where an early assumption turned out wrong, the guide says so.
 
 `docs/reference.webp` is the target picture: an evening sky, the sun ahead with a glint path, a rock island right of the glint, foam on near crests, a hazy horizon, 1169 fps. Match its look and composition.
 
-Placeholders: `<godot>` = the Godot 4.7 **mono** console executable; `<project>` = this folder.
+Placeholders: `<godot>` = the Godot 4.8 **mono** console executable; `<project>` = this folder.
 
 `docs/ocean_showcase_img.png` and `docs/ocean_showcase.mp4` show what the finished build looks like (breeze preset, the demo's default view). Sources and inspirations are listed in section 20.
 
@@ -62,7 +62,7 @@ A session may stop mid-build (usage limits, crashes) and a fresh one may continu
 
 ## 1. Hard constraints
 
-- Godot 4.7, .NET 10 (`Godot.NET.Sdk/4.7.0`, `net10.0`), Forward+, `rendering_device/driver.windows="d3d12"`. Windows desktop is the target, but nothing outside `src/dev/` may be Windows-specific.
+- Godot 4.8, .NET 11 (`Godot.NET.Sdk/4.8.0`, `net11.0`), Forward+, `rendering_device/driver.windows="d3d12"`. Windows desktop is the target, but nothing outside `src/dev/` may be Windows-specific.
 - All project code is C#. The only third-party code is Calinou's Debug Menu (GDScript, MIT), used in the demo for an FPS readout.
 - Wave simulation runs in GLSL compute through the **main** `RenderingDevice`. No CPU FFT at runtime and no per-frame GPU→CPU readback (readback only in `src/dev/` and tests).
 - Keep the existing `project.godot` name and `dotnet/project/assembly_name="Tech_ocean"`. The csproj must be `Tech_ocean.csproj`.
@@ -105,7 +105,7 @@ Three layers. Each one uses only the public surface of the layer below, and the 
 
 | Layer | Folder | What it is | Ships? |
 |---|---|---|---|
-| **Renderer** | `src/features/Ocean/` | The drop-in water: one `Ocean` node, its shaders, the config model, the parameter model. No UI, no lights, no sky, no camera, no command line. Copy the folder into any Godot 4.7 C# project and it works. | yes |
+| **Renderer** | `src/features/Ocean/` | The drop-in water: one `Ocean` node, its shaders, the config model, the parameter model. No UI, no lights, no sky, no camera, no command line. Copy the folder into any Godot 4.8 C# project and it works. | yes |
 | **Demo** | `src/features/Demo/` | The showcase scene: sky presets, sun, fog, island terrain, camera, the debug UI, JSON presets. Uses only the renderer's public API. Delete the folder and the renderer still builds. | yes |
 | **Dev** | `src/dev/` | AI-side tooling: captures, frame bursts, benchmark, GPU self-test. Has its own entry scene. Nothing outside `src/dev/` references it. | no (stripped before release) |
 | Tests | `tests/Ocean.Tests/` + `*Tests.cs` | Small TUnit project for the pure maths; the tests sit beside the code in `Core/`. | optional |
@@ -159,7 +159,7 @@ Rules:
 
 ---
 
-## 4. Hard facts (Godot 4.7 / D3D12)
+## 4. Hard facts (Godot 4.8 / D3D12)
 
 Don't "correct" these from Godot 4.0–4.2 memory.
 
@@ -185,7 +185,7 @@ Don't "correct" these from Godot 4.0–4.2 memory.
 | **Panorama orientation:** a panorama's sun at image azimuth `a` (`u = (atan2(x, −z) + π) / 2π`) appears at world azimuth `a − 180° − yaw` for `Environment.SkyRotation.y = yaw`; Godot's panorama is half a turn from that formula, and the sky turns by −yaw | To put a panorama's sun straight ahead (−Z): `yaw = wrap(a + 180°)`. The light points along the same world direction |
 | `OS.GetCmdlineUserArgs()` returns args after `--`; a scene path before `--` overrides the main scene | `<godot> --path . res://src/dev/dev_main.tscn -- --capture=hero` |
 | `GetViewport().GetTexture().GetImage()` reads the rendered frame back (after `await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw)`) | In-engine captures; no OS window grabbing |
-| `dotnet new sln` on .NET 10 makes `.slnx` | Use `dotnet new sln --format sln` |
+| `dotnet new sln` on .NET 11 makes `.slnx` | Use `dotnet new sln --format sln` |
 | Imported textures default to no mipmaps and "detect 3D" compression | Foam texture `.import`: `mipmaps/generate=true`, `compress/mode=0`, `detect_3d/compress_to=0`. Panoramas: `mipmaps/generate=true` |
 | `Shader.GetShaderUniformList(getGroups: true)` returns `group_uniforms` entries (usage has `Group`/`Subgroup`) | Surface parameter groups come from the shader's own groups |
 | `rd.TextureGetData` reads back synchronously; `rd.TextureUpdate` needs `CanUpdateBit` | src/dev/ only |
@@ -199,12 +199,12 @@ Don't "correct" these from Godot 4.0–4.2 memory.
 
 ### 5.1 Project
 - `project.godot`: add `"C#"` to `config/features`; `run/main_scene="res://src/features/Demo/main.tscn"`; `config/version="1.0.0"` (the Debug Menu wants it); window 1920×1080, stretch `canvas_items`/`expand`; `window/vsync/vsync_mode=0`; `anti_aliasing/quality/use_debanding=true`; autoload `DebugMenu="*res://addons/debug_menu/debug_menu.tscn"` and its plugin enabled.
-- `Tech_ocean.csproj`: `Godot.NET.Sdk/4.7.0`, `net10.0`, `EnableDynamicLoading`, `RootNamespace` `Ocean`, `Nullable disable`, the `Compile Remove` lines from section 3. No test packages in the game project.
+- `Tech_ocean.csproj`: `Godot.NET.Sdk/4.8.0`, `net11.0`, `EnableDynamicLoading`, `RootNamespace` `Ocean`, `Nullable disable`, the `Compile Remove` lines from section 3. No test packages in the game project.
 - `.gitignore`: `.godot/`, `bin/`, `obj/`, `.scratch/`, `local.settings.json`.
 - Solution: `dotnet new sln --format sln`, add the game and the test project.
 
 ### 5.2 TUnit project (`tests/Ocean.Tests/`)
-- `Microsoft.NET.Sdk`, `net10.0`, `OutputType Exe`, `ImplicitUsings enable`, nullable off and `standards/csharp/CSharp.props` imported (the shared standard), `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../src/features/Ocean/Core/**/*.cs" Exclude="../../src/**/*Tests.cs" />` and `<Compile Include="../../src/**/*Tests.cs" LinkBase="src" />`.
+- `Microsoft.NET.Sdk`, `net11.0`, `OutputType Exe`, `ImplicitUsings enable`, nullable off and `standards/csharp/CSharp.props` imported (the shared standard), `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../src/features/Ocean/Core/**/*.cs" Exclude="../../src/**/*Tests.cs" />` and `<Compile Include="../../src/**/*Tests.cs" LinkBase="src" />`.
 - **TUnit only**: no `xunit*`, `NUnit*`, `MSTest*`, `coverlet.collector` or `Microsoft.NET.Test.Sdk`. Run with `dotnet run --project tests/Ocean.Tests`. Style:
   ```csharp
   public class JonswapTests
@@ -221,7 +221,7 @@ Don't "correct" these from Godot 4.0–4.2 memory.
   Check the assertion API against the installed version.
 
 ### 5.3 Local Godot path
-`src/dev/` needs the Godot executable to launch itself. Ask nothing: look for it in this order and use the first hit: `$env:GODOT_BIN`, `local.settings.json` (`{"godot": "<path>"}`, git-ignored), then search common locations (`Program Files`, the user's Downloads, any `*Godot*4.7*mono*` folder on local drives, limited depth) for `Godot_v4.7*_mono_*console.exe`. Write what you find to `local.settings.json` so later runs reuse it. If you can't find it, stop and say so in your report; that is the one blocker worth stopping for.
+`src/dev/` needs the Godot executable to launch itself. Ask nothing: look for it in this order and use the first hit: `$env:GODOT_BIN`, `local.settings.json` (`{"godot": "<path>"}`, git-ignored), then search common locations (`Program Files`, the user's Downloads, any `*Godot*4.8*mono*` folder on local drives, limited depth) for `Godot_v4.7*_mono_*console.exe`. Write what you find to `local.settings.json` so later runs reuse it. If you can't find it, stop and say so in your report; that is the one blocker worth stopping for.
 
 ### 5.4 Assets (download; never copy from elsewhere on the machine)
 Download into `.scratch/downloads/`, process, and commit only the result. Each committed asset gets a README next to it: source URL, author, licence, download date, and the processing applied.
@@ -668,7 +668,7 @@ Yaw 0 faces the sun on every panorama preset. Bursts at `close_down` and `hero`:
 ## 18. Done when
 
 1. TUnit and `--selftest` pass; `dotnet build -p:Ship=true` passes and the demo runs without `src/dev/`.
-2. The demo runs with no errors or warnings; deleting the ocean instance from `src/features/Demo/main.tscn` leaves a working scene; `src/features/Ocean/` copied into an empty Godot 4.7 C# project and instanced works with no extra setup (verify in `.scratch/dropin_test/`).
+2. The demo runs with no errors or warnings; deleting the ocean instance from `src/features/Demo/main.tscn` leaves a working scene; `src/features/Ocean/` copied into an empty Godot 4.8 C# project and instanced works with no extra setup (verify in `.scratch/dropin_test/`).
 3. Ocean configuration is JSON-loadable; no tuning lives in `.tscn`/`.tres` files.
 4. All three cascades contribute; foam forms bright caps that age into streaky lacy trails and fade; foam targets met; no flicker, tiling, squares or black facets.
 5. FPS targets met under the measurement conditions.

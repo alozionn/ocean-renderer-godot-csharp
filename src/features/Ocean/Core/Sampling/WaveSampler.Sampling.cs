@@ -87,8 +87,8 @@ public sealed partial class WaveSampler
         for (int c = 0; c < calm.Length; c++) calm[c] = Calm.Factor(shore, c);
     }
 
-    void Displacement(Span<float> lx, Span<float> lz, Vector2 offset, Span<float> calm, out Vector2 disp,
-        out float jxx, out float jxz, out float jzz)
+    void Displacement(ReadOnlySpan<float> lx, ReadOnlySpan<float> lz, Vector2 offset, ReadOnlySpan<float> calm,
+        out Vector2 disp, out float jxx, out float jxz, out float jzz)
     {
         float dx = 0, dz = 0;
         jxx = jxz = jzz = 0;
@@ -116,7 +116,7 @@ public sealed partial class WaveSampler
         disp = new Vector2(dx, dz);
     }
 
-    WaveSample Evaluate(Span<float> lx, Span<float> lz, Vector2 offset, Span<float> calm)
+    WaveSample Evaluate(ReadOnlySpan<float> lx, ReadOnlySpan<float> lz, Vector2 offset, ReadOnlySpan<float> calm)
     {
         float y = 0, yx = 0, yz = 0, jxx = 0, jxz = 0, jzz = 0, vx = 0, vy = 0, vz = 0;
         for (int c = 0; c < _cascades.Length; c++)

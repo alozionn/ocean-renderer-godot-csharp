@@ -20,7 +20,7 @@ public partial class EnumRow : HBoxContainer, IParameterRow
 
     public override void _ExitTree()
     {
-        if (_p != null) _p.Changed -= Sync;
+        _p?.Changed -= Sync;
     }
 
     void Sync() => _options.Select(_p.Options.ToList().IndexOf((string)_p.Value));
