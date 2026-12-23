@@ -81,8 +81,8 @@ or a forgotten case would be a bug.
 - .NET 11 (`global.json` pins the SDK), file-scoped namespaces, records for data.
 - **Nullable is on; [checked] in `Core/`.** `?` means "can be missing", and the compiler makes every reader handle it.
   Required strings in content and save records default to `""`, which the loader reports. Outside Core `?` is still
-  worth writing, but not checked: Godot fills node fields in `_Ready`. `!` only where a library's signature
-  allows null and this call can't give it.
+  worth writing, but not checked: Godot fills node fields in `_Ready`. Where a library may
+  return null, handle it (`?? throw`), as `!` is banned (ARCH017).
 - **One namespace per project** (`<Root>`; tests `<Root>.Tests`). Folders carry the structure; per-folder namespaces
   only add `using` churn and break per-feature partial classes.
 - `ImplicitUsings` is on everywhere, without System.Threading and System.Net.Http. Where a name clashes, qualify it.

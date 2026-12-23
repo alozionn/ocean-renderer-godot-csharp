@@ -27,7 +27,8 @@ public static partial class OceanConfigJson
     /// </summary>
     public static OceanConfig Deserialize(string json)
     {
-        var merged = JsonSerializer.SerializeToNode(new OceanConfig(), Options)!.AsObject();
+        var merged = JsonSerializer.SerializeToNode(new OceanConfig(), Options) as JsonObject
+            ?? throw new JsonException("the default ocean config is not a JSON object");
         var lenient = new JsonDocumentOptions
         {
             CommentHandling = JsonCommentHandling.Skip,
@@ -35,7 +36,7 @@ public static partial class OceanConfigJson
         };
         if (JsonNode.Parse(json, null, lenient) is JsonObject src)
             Merge(merged, src);
-        return merged.Deserialize<OceanConfig>(Options)!;
+        return merged.Deserialize<OceanConfig>(Options) ?? throw new JsonException("the ocean config is empty");
     }
 
     static void Merge(JsonObject dst, JsonObject src)
@@ -59,7 +60,7 @@ public static partial class OceanConfigJson
         var result = new JsonArray();
         for (int i = 0; i < src.Count; i++)
         {
-            var item = defaults[Math.Min(i, defaults.Count - 1)]!.DeepClone().AsObject();
+            var item = defaults[Math.Min(i, defaults.Count - 1)]?.DeepClone() as JsonObject ?? [];
             if (src[i] is JsonObject si) Merge(item, si);
             result.Add(item);
         }

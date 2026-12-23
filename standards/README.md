@@ -70,6 +70,7 @@ tools/rollout.ps1 -Branch chore/standard-x -Merge        # then merge into main 
 tools/rollout.ps1 -Branch chore/standard-x -Push         # last: push main where there is a GitHub remote
 ```
 
-A project that fails keeps its changes uncommitted on the branch: fix it there and run the same line again. A new rule
-lands with `-Baseline` in the same commit, so existing code is frozen rather than the rule weakened. Push the standard
-itself before pushing the projects: they fetch it from GitHub.
+A project that fails keeps its changes uncommitted on the branch: fix it there and run the first line again with
+`-Continue`, which commits those changes too. A failed merge is undone, and the project goes back to the branch. A new
+rule lands with `-Baseline` in the same commit, so existing code is frozen rather than the rule weakened. Push the
+standard itself before `-Push`: projects fetch it from GitHub.
