@@ -50,7 +50,7 @@ change, never a `// WHY:` excusing the shortcut. A `#pragma` keeps its reason as
 
 ## Language
 
-- .NET 10 (`global.json` pins the SDK), nullable disabled, file-scoped namespaces, records for data.
+- .NET 11 (`global.json` pins the SDK), nullable disabled, file-scoped namespaces, records for data.
 - **One namespace per project** (`<Root>`; tests `<Root>.Tests`). Folders carry the structure; per-folder namespaces
   only add `using` churn and break per-feature partial classes.
 - `ImplicitUsings` is on everywhere, without System.Threading and System.Net.Http. Where a name clashes, qualify it.
