@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -6,18 +7,20 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchRules.Analyzers;
 
-/// <summary>ARCH012 (parameters per function).</summary>
+/// <summary>ARCH012 (parameters per function), ARCH023 (no second result through <c>out</c>).</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SignatureRulesAnalyzer : DiagnosticAnalyzer
 {
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Descriptors.TooManyParameters);
+        ImmutableArray.Create(Descriptors.TooManyParameters, Descriptors.SecondResult);
 
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterSyntaxNodeAction(AnalyzeFunction, FunctionShapes.Kinds);
+        context.RegisterSyntaxNodeAction(
+            AnalyzeOut, SyntaxKind.MethodDeclaration, SyntaxKind.LocalFunctionStatement);
         context.RegisterSyntaxNodeAction(
             AnalyzePrimaryConstructor, SyntaxKind.ClassDeclaration, SyntaxKind.StructDeclaration);
     }
@@ -40,6 +43,28 @@ public sealed class SignatureRulesAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 Descriptors.TooManyParameters, info.Location, info.Name, parameters, config.MaxParameters));
+        }
+    }
+
+    /// <summary>
+    /// A status enum next to an <c>out</c>, or a reference next to a reference <c>out</c>: usually only one of them counts.
+    /// <c>bool TryX(out x)</c> and a reference with a value <c>out</c> (an array and a count) are fine.
+    /// </summary>
+    private static void AnalyzeOut(SyntaxNodeAnalysisContext context)
+    {
+        if (context.SemanticModel.GetDeclaredSymbol(context.Node, context.CancellationToken) is not IMethodSymbol method
+            || method.IsOverride || Symbols.ImplementsInterface(method))
+        {
+            return;
+        }
+
+        var result = method.ReturnType;
+        var output = method.Parameters.FirstOrDefault(p => p.RefKind == RefKind.Out
+            && (result.TypeKind == TypeKind.Enum || (result.IsReferenceType && p.Type.IsReferenceType)));
+        if (output is not null)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                Descriptors.SecondResult, method.Locations[0], method.Name, result.Name, output.Name));
         }
     }
 
