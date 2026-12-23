@@ -169,4 +169,22 @@ internal static class Descriptors
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd
     );
+
+    public static readonly DiagnosticDescriptor SecondResult = new(
+        "ARCH023",
+        "Second result through out",
+        "'{0}' returns {1} next to out '{2}': return a union if only one of them counts, a tuple or record if both do",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true
+    );
+
+    public static readonly DiagnosticDescriptor UnknownCaseArm = new(
+        "ARCH024",
+        "Unknown case reported at run time",
+        "This catch-all hides a forgotten case of '{0}': make it a closed record (or a union) and delete the arm",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true
+    );
 }

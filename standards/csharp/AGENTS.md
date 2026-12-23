@@ -26,6 +26,8 @@ thresholds are `arch.*` keys in `.editorconfig`). Warnings are fine on a branch,
 | ARCH018 | no forwarding: a function that only calls our own code with its parameters, fields or constants goes; call the target |
 | ARCH020 | no interface with one implementation; a test seam gets a reasoned per-file override in `.editorconfig` |
 | ARCH022 | no chains of pass-through functions: one hop that only reshapes values into a call is fine, a hop calling another hop is not |
+| ARCH023 | no second result through `out` next to a status or a reference: a `union` if only one of them counts, a tuple or record if both do (`bool TryX(out x)` is fine) |
+| ARCH024 | no catch-all that reports an unknown case (`_ => throw`, `_ => Reason.Unknown`) when switching over a family of our own types: make it `closed` and delete the arm |
 
 Tests (`tests/**` and any `*Tests.cs`) skip ARCH009 and may hold 60 functions per file: many short named cases are
 the point.
@@ -33,6 +35,31 @@ the point.
 Quick hacks the analyzer can't see are a review matter: a magic number standing in for a rule, a frame or timer wait
 that dodges a race, a special case keyed on one id, a `try` around code that shouldn't throw. The fix is the real
 change, never a `// WHY:` excusing the shortcut. A `#pragma` keeps its reason as a plain comment on its own line.
+
+## One of several types: `union` and `closed`
+
+Both let the compiler list the cases, so a `switch` expression needs no `_` arm and a forgotten case fails the build on
+`main` (CS8509). Consider them first whenever a value can be one of a few kinds; use them when the code gets shorter
+or a forgotten case would be a bug.
+
+- **`union`: what one method returns**, when that is one of a few unrelated things. **[checked]** ARCH023.
+  ```csharp
+  public union Checked<T>(RejectReason, T) where T : class;   // the reason it can't, or what it would use
+
+  CheckServe(c) switch { RejectReason why => why, CustomerVisit visit => Sell(visit, c.Tier) }
+  ```
+- **`closed record`: a family of our own types that grows**, like commands. Each type stays in its feature's folder; a
+  feature with several groups them under its own closed record. **[checked]** ARCH024.
+  ```csharp
+  public closed record GameCommand;
+  public closed record ZoneCommand : GameCommand;             // Execute: ZoneCommand z => DoZone(z)
+  public sealed record DigTile(int X, int Y) : ZoneCommand;
+  ```
+  The closed record is only a label: no members, no behaviour, at most two levels, all in one assembly.
+- **Neither** for: two outcomes a `bool TryX(out x)` or null already says well; cases that differ only in a value (an
+  enum); saved data (a union is written without its case); hot loops (a union boxes structs and enums); streams (R3's
+  `OfType` finds nothing in a stream of unions, closed records work).
+- `_` stays right where ignoring the rest is the point (a toast for some events): `_ => null`.
 
 ## Banned APIs and analyzers
 

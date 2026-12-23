@@ -51,7 +51,8 @@ reading. The C# analyzer holds the numbers (`csharp/AGENTS.md`); the intent is t
   head; that is judgment, not a count.
 - **Files:** split a long file along sub-features, never into `Part1/Part2`. A folder needs about 3 files.
 - **Data-oriented:** state is plain records and collections, content is data, behaviour is a small vocabulary in code
-  keyed by data. No inheritance trees of our own; prefer composition.
+  keyed by data. No inheritance trees of our own; prefer composition. (The one exception, in C#: an empty `closed`
+  record that groups a family of types, `csharp/AGENTS.md` "One of several types".)
 - **Delete, don't deprecate.** Whatever got replaced goes in the same commit: old code paths, flags, assets. No
   commented-out code, no "kept for later".
 - **Comments are only WHY or REF:** a reason the code can't say, or a pointer to an outside source. No TODOs or notes
