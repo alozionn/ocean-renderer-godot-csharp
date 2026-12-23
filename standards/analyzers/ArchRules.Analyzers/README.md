@@ -14,7 +14,7 @@ dotnet build -c Release -o ../dist; Remove-Item ../dist/*.pdb, ../dist/*.deps.js
 |---|---|---|
 | ARCH002 | More than `max_functions_per_file` (20) functions in a file, `=>` and `{ }` alike | error |
 | ARCH003 | Function body > `max_body_lines` (250) | error |
-| ARCH004 | Line wider than `max_line_length` (120), tabs expanded to `tab_width` | warning |
+| ARCH004 | Line wider than `max_line_length` (140), tabs expanded to `tab_width` | warning |
 | ARCH005 | File > `file_warn_lines` (500) | warning |
 | ARCH006 | File > `file_error_lines` (1200), replaces ARCH005 | error |
 | ARCH007 | `override` of a member whose root declaration is outside `allowed_override_namespaces` (Godot, R3, System) | error |
@@ -32,6 +32,7 @@ dotnet build -c Release -o ../dist; Remove-Item ../dist/*.pdb, ../dist/*.deps.js
 | ARCH022 | A pass-through function (a hop, see below) whose target is another hop: a chain | error |
 | ARCH023 | A method that returns an enum and has an `out` parameter, or returns a reference and has a reference `out`: return a `union` if only one of them counts, a tuple or record if both do (overrides and interface implementations exempt) | error |
 | ARCH024 | A type switch over our own interface, abstract or closed type, or union, whose catch-all throws or returns an enum constant: make the family `closed` (or a `union`) and delete the arm | error |
+| ARCH025 | A `///` comment with more than `max_doc_lines` (2) lines of text (lines holding only `<summary>` tags don't count) | warning |
 
 Retired, and never reused: ARCH001 (minimum body), ARCH013 (local variables), ARCH019 (inline single-caller helpers),
 ARCH021 (one-expression members per file). They measured length where the problem is indirection; ARCH018 and
@@ -100,7 +101,8 @@ All keys are optional; these are the defaults.
 arch.max_lambda_lines = 4
 arch.max_body_lines = 250
 arch.max_functions_per_file = 20
-arch.max_line_length = 120
+arch.max_line_length = 140
+arch.max_doc_lines = 2
 arch.tab_width = 4
 arch.file_warn_lines = 500
 arch.file_error_lines = 1200

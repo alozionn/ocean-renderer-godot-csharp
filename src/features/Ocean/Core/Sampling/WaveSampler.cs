@@ -55,9 +55,9 @@ public sealed partial class WaveSampler
     /// <summary>Newton steps that undo the choppy displacement (0: the height at the undisplaced point).</summary>
     public int Iterations { get; set; } = 2;
     /// <summary>The ground under the water; null: deep open sea everywhere.</summary>
-    public SeaFloor Floor { get; set; }
+    public SeaFloor? Floor { get; set; }
     /// <summary>Stationary bodies folded over the floor (their lee calms the waves); null: none.</summary>
-    public BodyLayer Bodies { get; set; }
+    public BodyLayer? Bodies { get; set; }
     /// <summary>The shader's shallow-water calming (shore.gdshaderinc shore_calm).</summary>
     public ShoreCalm Calm { get; set; } = ShoreCalm.Default;
 

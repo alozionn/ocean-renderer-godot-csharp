@@ -3,6 +3,8 @@
        <Import Project="standards/csharp/CSharp.props" />  (path relative to the csproj) -->
 <Project>
   <PropertyGroup>
+    <!-- Everywhere, so "string?" means something; the warnings are on in Core only (csharp.editorconfig). -->
+    <Nullable>enable</Nullable>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!-- One set of usings everywhere: a Godot game and its tests compile the same Core files. -->
     <ImplicitUsings>enable</ImplicitUsings>
@@ -23,7 +25,7 @@
     <!-- Latest. If a build ever shows CS9057, this analyzer is newer than the SDK's compiler: update .NET. -->
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
-    <!-- Rules ARCH002-022 (analyzers/ArchRules.Analyzers/README.md), prebuilt so builds stay fast. -->
+    <!-- Rules ARCH002-025 (analyzers/ArchRules.Analyzers/README.md), prebuilt so builds stay fast. -->
     <Analyzer Include="$(MSBuildThisFileDirectory)../analyzers/dist/ArchRules.Analyzers.dll" />
   </ItemGroup>
 </Project>

@@ -12,8 +12,8 @@ namespace ArchRules.Analyzers;
 
 /// <summary>
 /// ARCH014 (a comment is a tagged reason or reference, never a note, a work marker or dead code), ARCH015 (a
-/// preprocessor condition with a literal, such as <c>#if false</c>). XML doc comments are documentation and stay
-/// allowed, but may not carry a work marker either. Comments inside directives (a <c>#pragma</c> reason) are not
+/// preprocessor condition with a literal, such as <c>#if false</c>), ARCH025 (a doc comment is short). XML doc comments
+/// need no tag, but may not carry a work marker either. Comments inside directives (a <c>#pragma</c> reason) are not
 /// visited.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -31,8 +31,10 @@ public sealed class CommentRulesAnalyzer : DiagnosticAnalyzer
     /// </summary>
     private static readonly Regex DocStart = new(@"^(///(?!/)|/\*\*(?!/))", RegexOptions.CultureInvariant);
 
+    private static readonly Regex DocTag = new("</?summary>", RegexOptions.CultureInvariant);
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Descriptors.UntaggedComment, Descriptors.ConstantCondition);
+        ImmutableArray.Create(Descriptors.UntaggedComment, Descriptors.ConstantCondition, Descriptors.DocTooLong);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -67,9 +69,19 @@ public sealed class CommentRulesAnalyzer : DiagnosticAnalyzer
                     Diagnostic.Create(Descriptors.UntaggedComment, trivia.GetLocation(), problem));
             }
 
+            var lines = isDoc ? body.Split('\n').Count(HasText) : 0;
+            if (lines > config.MaxDocLines)
+            {
+                context.ReportDiagnostic(
+                    Diagnostic.Create(Descriptors.DocTooLong, trivia.GetLocation(), lines, config.MaxDocLines));
+            }
+
             taggedEnd = problem is null && !isDoc ? trivia.Span.End : -1;
         }
     }
+
+    /// <summary>Whether a doc comment line says something: a line with only <c>summary</c> tags does not.</summary>
+    private static bool HasText(string line) => DocTag.Replace(line, string.Empty).Trim('/', '*', ' ', '\t', '\r').Length > 0;
 
     /// <summary>
     /// What is wrong with a comment, or null when it is fine. <paramref name="gap"/> is the text since the previous

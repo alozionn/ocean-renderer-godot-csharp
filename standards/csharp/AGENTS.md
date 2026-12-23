@@ -14,12 +14,13 @@ thresholds are `arch.*` keys in `.editorconfig`). Warnings are fine on a branch,
 | ARCH003 | a function body has at most 250 lines |
 | ARCH012 | at most 5 parameters (else pass a record; overrides and interface members exempt) |
 | ARCH002 | at most 20 functions per file, `=>` and `{ }` alike |
-| ARCH004 | lines at most 120 wide |
+| ARCH004 | lines at most 140 wide |
 | ARCH005 / 006 | files warn above 500 lines, fail above 1200 |
 | ARCH007 / 008 | no `virtual`/`abstract` members of our own; `override` only of Godot, R3 or System members |
 | ARCH010 | no role names (`*Manager`, `*Service`, `*Helper`...) |
 | ARCH011 | `Core/` folders: no Godot, wall time, ticks, `Stopwatch`, `Guid.NewGuid`, `Console` |
-| ARCH014 | comments are `// WHY:` (a reason the code can't say) or `// REF:` (a spec, paper, issue, engine doc) only; no `TODO`/`FIXME`/`HACK`/`XXX`/`TEMP` anywhere, no notes, no commented-out code; `///` docs allowed |
+| ARCH014 | comments are `// WHY:` (a reason the code can't say) or `// REF:` (a spec, paper, issue, engine doc) only; no `TODO`/`FIXME`/`HACK`/`XXX`/`TEMP` anywhere, no notes, no commented-out code |
+| ARCH025 | a `///` comment has at most 2 lines, and exists only for what the name and types can't say (a unit, a range, a surprising rule); most members have none |
 | ARCH015 | no `#if false` / `#elif true`: delete dead code instead of switching it off |
 | ARCH016 | no empty `catch`; a catch-all (`Exception`, bare `catch`) rethrows or uses the exception, or has a `when` filter |
 | ARCH017 | no null-forgiving `!` |
@@ -77,7 +78,11 @@ or a forgotten case would be a bug.
 
 ## Language
 
-- .NET 11 (`global.json` pins the SDK), nullable disabled, file-scoped namespaces, records for data.
+- .NET 11 (`global.json` pins the SDK), file-scoped namespaces, records for data.
+- **Nullable is on; [checked] in `Core/`.** `?` means "can be missing", and the compiler makes every reader handle it.
+  Required strings in content and save records default to `""`, which the loader reports. Outside Core `?` is still
+  worth writing, but not checked: Godot fills node fields in `_Ready`. `!` only where a library's signature
+  allows null and this call can't give it.
 - **One namespace per project** (`<Root>`; tests `<Root>.Tests`). Folders carry the structure; per-folder namespaces
   only add `using` churn and break per-feature partial classes.
 - `ImplicitUsings` is on everywhere, without System.Threading and System.Net.Http. Where a name clashes, qualify it.
