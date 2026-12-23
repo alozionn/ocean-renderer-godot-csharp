@@ -17,12 +17,12 @@ public enum ApplyMode { Live, OnRelease }
 /// </summary>
 public sealed partial class Parameter
 {
-    readonly Func<object> _get;
+    readonly Func<object?> _get;
     readonly Action<object> _set;
-    object _last;
-    object _pending;
+    object? _last;
+    object? _pending;
 
-    Parameter(string id, string label, string group, int order, ParameterKind kind, Func<object> get,
+    Parameter(string id, string label, string group, int order, ParameterKind kind, Func<object?> get,
         Action<object> set)
     {
         Id = id;
@@ -32,7 +32,7 @@ public sealed partial class Parameter
         Kind = kind;
         _get = get;
         _set = set;
-        _last = get?.Invoke();
+        _last = get();
     }
 
     public string Id { get; }
@@ -47,10 +47,10 @@ public sealed partial class Parameter
     public bool Exp { get; private init; }
     public IReadOnlyList<string> Options { get; private init; } = [];
 
-    public event Action Changed;
+    public event Action? Changed;
 
     /// <summary>The current value; while an OnRelease edit is pending, the pending value.</summary>
-    public object Value => _pending ?? _get?.Invoke();
+    public object? Value => _pending ?? _get();
 
     /// <summary>Sets the value. OnRelease parameters only stage it unless <paramref name="commit"/> is true.</summary>
     public void Set(object value, bool commit = true)
@@ -83,7 +83,7 @@ public sealed partial class Parameter
     /// <summary>Runs an Action parameter.</summary>
     public void Invoke()
     {
-        if (Kind == ParameterKind.Action) _set(null);
+        if (Kind == ParameterKind.Action) _set(true);
     }
 
     /// <summary>
@@ -91,7 +91,6 @@ public sealed partial class Parameter
     /// </summary>
     public void Refresh()
     {
-        if (_get == null) return;
         var now = _get();
         if (Equals(now, _last)) return;
         _last = now;

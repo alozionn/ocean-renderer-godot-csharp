@@ -9,8 +9,8 @@ version it was checked against.
 | `general/` | `AGENTS.md`: how we work, in any language (layout, naming, determinism, check, review, deviations). |
 | `csharp/` | `AGENTS.md`, `CSharp.props` (analyzers, banned APIs, warnings-as-errors on `main`), `csharp.editorconfig`, `BannedSymbols.txt`. |
 | `godot/` | `AGENTS.md`, `Godot.props` (imports the C# layer), `godot.editorconfig`, `GuardTests.cs` (project shape). |
-| `analyzers/` | `ArchRules.Analyzers`: the code-shape rules (ARCH002-024) as a Roslyn analyzer; `dist/` holds the built dll projects load. |
-| `tools/` | `check.ps1`, `install.ps1`, `survey.ps1`, `vendor.ps1`, git `hooks/`. |
+| `analyzers/` | `ArchRules.Analyzers`: the code-shape rules (ARCH002-025) as a Roslyn analyzer; `dist/` holds the built dll projects load. |
+| `tools/` | `check.ps1`, `install.ps1`, `rollout.ps1`, `survey.ps1`, `vendor.ps1`, git `hooks/`. |
 | `projects.json` | The projects that vendor this, for `survey.ps1`. |
 
 ## Adding it to a project
@@ -60,6 +60,17 @@ rethink).
 
 ## Changing the standard
 
-Edit here and commit (after an analyzer change, rebuild `analyzers/dist`, see its README). Then in each project:
-`./vendor.ps1 standards -Ref main; ./standards/tools/install.ps1; tools/check.ps1`. A new rule lands with
-`install.ps1 -Baseline` in the same commit, so existing code is frozen rather than the rule weakened.
+Edit here and commit (after an analyzer change, rebuild `analyzers/dist`, see its README). Then run it through every
+project in `projects.json`:
+
+```powershell
+tools/rollout.ps1 -Branch chore/standard-x               # vendor, install, strict check and commit on that branch
+tools/rollout.ps1 -Branch chore/standard-x -Baseline     # the same, freezing what breaks a new rule
+tools/rollout.ps1 -Branch chore/standard-x -Merge        # then merge into main (the strict hook runs again)
+tools/rollout.ps1 -Branch chore/standard-x -Push         # last: push main where there is a GitHub remote
+```
+
+A project that fails keeps its changes uncommitted on the branch: fix it there and run the first line again with
+`-Continue`, which commits those changes too. A failed merge is undone, and the project goes back to the branch. A new
+rule lands with `-Baseline` in the same commit, so existing code is frozen rather than the rule weakened. Push the
+standard itself before `-Push`: projects fetch it from GitHub.

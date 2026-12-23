@@ -15,11 +15,12 @@ internal sealed class ArchConfig
         ["arch.max_lambda_lines"] = 4,
         ["arch.max_body_lines"] = 250,
         ["arch.max_functions_per_file"] = 20,
-        ["arch.max_line_length"] = 120,
+        ["arch.max_line_length"] = 140,
         ["arch.tab_width"] = 4,
         ["arch.file_warn_lines"] = 500,
         ["arch.file_error_lines"] = 1200,
         ["arch.max_parameters"] = 5,
+        ["arch.max_doc_lines"] = 2,
     }.ToImmutableDictionary();
 
     public int MaxLambdaLines { get; private set; }
@@ -30,6 +31,7 @@ internal sealed class ArchConfig
     public int FileWarnLines { get; private set; }
     public int FileErrorLines { get; private set; }
     public int MaxParameters { get; private set; }
+    public int MaxDocLines { get; private set; }
     public ImmutableArray<string> AllowedOverrideNamespaces { get; private set; }
     public ImmutableArray<string> BannedTypeSuffixes { get; private set; }
     public ImmutableArray<string> PureFolders { get; private set; }
@@ -63,6 +65,7 @@ internal sealed class ArchConfig
             FileWarnLines = ints["arch.file_warn_lines"],
             FileErrorLines = ints["arch.file_error_lines"],
             MaxParameters = ints["arch.max_parameters"],
+            MaxDocLines = ints["arch.max_doc_lines"],
             // WHY: System is allowed because overriding ToString/Equals or extending a BCL type is not an own
             // hierarchy.
             AllowedOverrideNamespaces = List(o, "arch.allowed_override_namespaces", "Godot, R3, System"),

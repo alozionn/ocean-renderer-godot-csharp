@@ -2,7 +2,6 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
-    <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/features/Ocean/Core/**/*.cs" Exclude="../../src/**/*Tests.cs" LinkBase="src/features/Ocean/Core" />

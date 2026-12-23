@@ -91,7 +91,7 @@ public sealed partial class BodyLayer
     /// What the shader reads at a world xz: a body page if one is there, else the sea floor, else deep sea. The wave
     /// depth is always the terrain's.
     /// </summary>
-    public static ShorePoint Lookup(SeaFloor floor, BodyLayer bodies, Vector2 xz)
+    public static ShorePoint Lookup(SeaFloor? floor, BodyLayer? bodies, Vector2 xz)
     {
         var ground = floor?.Sample(xz) ?? ShorePoint.Deep;
         if (bodies != null && bodies.TrySample(xz, out var p)) return p with { WaveDepth = ground.Depth };

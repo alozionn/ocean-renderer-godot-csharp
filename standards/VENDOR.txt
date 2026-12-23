@@ -1,4 +1,4 @@
 https://github.com/alozionn/csharp-achitecture-guidelines.git
-acfab9374f5c2e7cb65b21b01760215554a96476
+8bb4e866d3a02502b5a8a15e9ce2c12f2b3cff17
 .
 Copied from the source repo; edit it there, not this copy.

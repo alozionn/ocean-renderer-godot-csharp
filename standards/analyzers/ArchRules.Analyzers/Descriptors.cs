@@ -187,4 +187,13 @@ internal static class Descriptors
         DiagnosticSeverity.Error,
         isEnabledByDefault: true
     );
+
+    public static readonly DiagnosticDescriptor DocTooLong = new(
+        "ARCH025",
+        "Doc comment too long",
+        "Doc comment has {0} lines of text, maximum is {1}; keep only what the name and types can't say",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true
+    );
 }

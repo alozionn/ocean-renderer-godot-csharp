@@ -9,7 +9,7 @@ public sealed partial class BodyLayer
     /// Folds the stationary bodies over the terrain (null: deep open sea). <paramref name="waveDirection"/> is the way
     /// the swell travels (world xz), for the lee. Null when no stationary body is given.
     /// </summary>
-    public static BodyLayer Build(SeaFloor terrain, IEnumerable<WaterBody> bodies, Vector2 waveDirection,
+    public static BodyLayer? Build(SeaFloor? terrain, IEnumerable<WaterBody> bodies, Vector2 waveDirection,
         float pageSize = DefaultPageSize, int cells = DefaultCells, int maxIndexCells = 1 << 20)
     {
         if (pageSize <= 0f || cells < 1)

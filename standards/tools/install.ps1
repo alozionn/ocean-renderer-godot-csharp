@@ -29,7 +29,8 @@ $ec = [IO.File]::ReadAllText("$s/csharp/csharp.editorconfig").TrimEnd() + "`n"
 if ($isGodot) { $ec += "`n" + [IO.File]::ReadAllText("$s/godot/godot.editorconfig").TrimEnd() + "`n" }
 $ec += "`n# Vendored code: not ours to fix here (the standard itself and standards.json `"ignore`").`n"
 foreach ($i in @('standards') + @($settings.ignore | Where-Object { $_ })) {
-    $ec += "[$($i.Trim('/'))/**]`ngenerated_code = true`ndotnet_analyzer_diagnostic.severity = none`n"
+    # WHY: the compiler takes generated_code as "no nullable context" and warns (CS8669) at every string? in it
+    $ec += "[$($i.Trim('/'))/**]`ngenerated_code = true`ndotnet_analyzer_diagnostic.severity = none`ndotnet_diagnostic.CS8669.severity = none`n"
 }
 
 function Write-EditorConfig([string]$frozenBlock) {

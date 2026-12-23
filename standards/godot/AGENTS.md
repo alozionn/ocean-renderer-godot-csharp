@@ -30,6 +30,8 @@ content/ data/ assets/    data, generated packs, art (assets are referenced by k
 - The session pattern: `GameSession` (in `shared/Session/Core`) dispatches; each feature adds a partial
   `GameSession.<Feature>.cs` in its own `Core/` with its commands, events and handlers. Views read observables and
   send commands; they never mutate state.
+- **Events report, they don't decide.** Rules run in the command's handler, where a reader finds them. In `Core/` only
+  the stats counters may subscribe to events; views, sounds, saves and logs subscribe outside it.
 - `.cs.uid` files are Godot's: commit them with their `.cs`, never edit them.
 
 ## Playable by agents

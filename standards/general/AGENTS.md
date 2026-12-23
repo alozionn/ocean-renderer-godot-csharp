@@ -55,7 +55,8 @@ reading. The C# analyzer holds the numbers (`csharp/AGENTS.md`); the intent is t
   record that groups a family of types, `csharp/AGENTS.md` "One of several types".)
 - **Delete, don't deprecate.** Whatever got replaced goes in the same commit: old code paths, flags, assets. No
   commented-out code, no "kept for later".
-- **Comments are only WHY or REF:** a reason the code can't say, or a pointer to an outside source. No TODOs or notes
+- **Comments are only WHY or REF:** a reason the code can't say, or a pointer to an outside source. A doc comment that
+  repeats the name is noise: rename, or say nothing. No TODOs or notes
   to self: track work in `docs/decisions/<area>.md` or an issue (**[checked]** in C#: ARCH014).
 - No suppression of a warning without a reason on the same line.
 

@@ -31,8 +31,8 @@ public sealed partial class Parameter
         new(id, label, group, order, ParameterKind.Color, () => get(), v => set((Vector3)v));
 
     public static Parameter Action(string id, string label, string group, int order, Action run) =>
-        new(id, label, group, order, ParameterKind.Action, null, _ => run());
+        new(id, label, group, order, ParameterKind.Action, () => null, _ => run());
 
     public static Parameter Readout(string id, string label, string group, int order, Func<string> get) =>
-        new(id, label, group, order, ParameterKind.Readout, () => get(), null);
+        new(id, label, group, order, ParameterKind.Readout, () => get(), _ => { });
 }
