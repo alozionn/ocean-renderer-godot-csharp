@@ -199,12 +199,12 @@ Don't "correct" these from Godot 4.0–4.2 memory.
 
 ### 5.1 Project
 - `project.godot`: add `"C#"` to `config/features`; `run/main_scene="res://src/features/Demo/main.tscn"`; `config/version="1.0.0"` (the Debug Menu wants it); window 1920×1080, stretch `canvas_items`/`expand`; `window/vsync/vsync_mode=0`; `anti_aliasing/quality/use_debanding=true`; autoload `DebugMenu="*res://addons/debug_menu/debug_menu.tscn"` and its plugin enabled.
-- `Tech_ocean.csproj`: `Godot.NET.Sdk/4.8.0`, `net11.0`, `EnableDynamicLoading`, `RootNamespace` `Ocean`, `Nullable disable`, the `Compile Remove` lines from section 3. No test packages in the game project.
+- `Tech_ocean.csproj`: `Godot.NET.Sdk/4.8.0`, `net11.0`, `EnableDynamicLoading`, `RootNamespace` `Ocean`, the `Compile Remove` lines from section 3. No test packages in the game project.
 - `.gitignore`: `.godot/`, `bin/`, `obj/`, `.scratch/`, `local.settings.json`.
 - Solution: `dotnet new sln --format sln`, add the game and the test project.
 
 ### 5.2 TUnit project (`tests/Ocean.Tests/`)
-- `Microsoft.NET.Sdk`, `net11.0`, `OutputType Exe`, `ImplicitUsings enable`, nullable off and `standards/csharp/CSharp.props` imported (the shared standard), `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../src/features/Ocean/Core/**/*.cs" Exclude="../../src/**/*Tests.cs" />` and `<Compile Include="../../src/**/*Tests.cs" LinkBase="src" />`.
+- `Microsoft.NET.Sdk`, `net11.0`, `OutputType Exe`, `ImplicitUsings enable`, `standards/csharp/CSharp.props` imported (the shared standard), `PackageReference TUnit` (1.75 or newer), `<Compile Include="../../src/features/Ocean/Core/**/*.cs" Exclude="../../src/**/*Tests.cs" />` and `<Compile Include="../../src/**/*Tests.cs" LinkBase="src" />`.
 - **TUnit only**: no `xunit*`, `NUnit*`, `MSTest*`, `coverlet.collector` or `Microsoft.NET.Test.Sdk`. Run with `dotnet run --project tests/Ocean.Tests`. Style:
   ```csharp
   public class JonswapTests
